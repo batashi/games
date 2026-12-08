@@ -172,8 +172,8 @@ export class GulfTraderGame {
 			case 'card':
 				this.audio.playSfx('card');
 				break;
-			case 'sandstorm':
-				this.audio.playSfx('sandstorm');
+			case 'goToJail':
+				this.audio.playSfx('gavel');
 				break;
 			case 'auctionStart':
 			case 'auctionWon':

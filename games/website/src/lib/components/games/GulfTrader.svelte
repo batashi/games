@@ -18,6 +18,66 @@
 	let muted = $state(false);
 	let dismissedCardId = $state<string | null>(null);
 
+	// Presentation-only motion: game rules and real positions stay synchronous.
+	let displayedDice = $state<[number, number]>([1, 1]);
+	let rollingDice = $state(false);
+	let hasRolled = $state(false);
+	let displayedPositions = $state<Record<number, number>>({});
+	let diceFaceTimer: ReturnType<typeof setInterval> | null = null;
+	let diceRevealTimer: ReturnType<typeof setTimeout> | null = null;
+	let tokenTimer: ReturnType<typeof setInterval> | null = null;
+
+	function animateDice(dice: [number, number]) {
+		if (diceFaceTimer) clearInterval(diceFaceTimer);
+		if (diceRevealTimer) clearTimeout(diceRevealTimer);
+		rollingDice = true;
+		hasRolled = true;
+		diceFaceTimer = setInterval(() => {
+			displayedDice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+		}, V.timings.diceFaceMs);
+		diceRevealTimer = setTimeout(() => {
+			if (diceFaceTimer) clearInterval(diceFaceTimer);
+			diceFaceTimer = null;
+			diceRevealTimer = null;
+			displayedDice = [...dice];
+			rollingDice = false;
+		}, V.timings.diceRollMs);
+	}
+
+	function startTokenChaser() {
+		if (tokenTimer) return;
+		tokenTimer = setInterval(() => {
+			let moving = false;
+			for (const p of gs?.players ?? []) {
+				const shown = displayedPositions[p.seat] ?? p.position;
+				if (shown !== p.position) {
+					displayedPositions[p.seat] = (shown + 1) % BOARD.length;
+					moving = true;
+				}
+			}
+			if (!moving && tokenTimer) {
+				clearInterval(tokenTimer);
+				tokenTimer = null;
+			}
+		}, V.timings.tokenHopMs);
+	}
+
+	function syncTokenPositions(state: any) {
+		for (const p of state.players ?? []) {
+			if (displayedPositions[p.seat] === undefined) displayedPositions[p.seat] = p.position;
+		}
+		startTokenChaser();
+	}
+
+	function clearAnimationTimers() {
+		if (diceFaceTimer) clearInterval(diceFaceTimer);
+		if (diceRevealTimer) clearTimeout(diceRevealTimer);
+		if (tokenTimer) clearInterval(tokenTimer);
+		diceFaceTimer = null;
+		diceRevealTimer = null;
+		tokenTimer = null;
+	}
+
 	// ------------------------------------------------------------------ layout
 	// 24 spaces around the edge of a 7x7 grid (GDD §9.0 flat top-down board).
 	function tilePos(i: number): { row: number; col: number } {
@@ -37,20 +97,24 @@
 			const fam = PROPERTY_BY_ID[space.propertyId].family;
 			return C[fam];
 		}
-		if (space.kind === 'port') return C.port;
-		if (space.kind === 'card') return C.card;
-		if (space.kind === 'sandstorm') return C.sandstorm;
-		if (space.kind === 'oasisRest') return C.oasisRest;
-		return C.auction; // auction
+		return C[space.kind] ?? C.tileDefault;
+	}
+
+	function tileForeground(space: any): string {
+		if (space.kind === 'property') {
+			const fam = PROPERTY_BY_ID[space.propertyId].family;
+			return fam === 'pearl' || fam === 'fort' ? C.tileText : '#171A26';
+		}
+		return ['port', 'jail', 'goToJail'].includes(space.kind) ? C.tileText : '#171A26';
 	}
 
 	function tileIcon(space: any): string {
 		switch (space.kind) {
 			case 'port': return '⚓';
 			case 'card': return space.deck === 'opportunity' ? '🎴' : '🤝';
-			case 'sandstorm': return '🌪️';
+			case 'jail': return '🔒';
+			case 'goToJail': return '🚓';
 			case 'oasisRest': return '🌴';
-			case 'auction': return '🔨';
 			default: {
 				const fam = PROPERTY_BY_ID[space.propertyId].family;
 				return { pearl: '🦪', oasis: '🌴', frankincense: '🪵', fort: '🏰' }[fam];
@@ -69,7 +133,9 @@
 	);
 
 	function playersOnTile(index: number): any[] {
-		return players.filter((p: any) => !p.eliminated && p.position === index);
+		return players.filter(
+			(p: any) => !p.eliminated && (displayedPositions[p.seat] ?? p.position) === index
+		);
 	}
 
 	function ownerOf(propId: string): number | undefined {
@@ -138,9 +204,22 @@
 
 	function newGame() {
 		game?.dispose();
-		game = new GameClass((s: any) => {
-			gs = s;
-		});
+		clearAnimationTimers();
+		displayedPositions = {};
+		displayedDice = [1, 1];
+		rollingDice = false;
+		hasRolled = false;
+		game = new GameClass(
+			(s: any) => {
+				gs = s;
+				syncTokenPositions(s);
+			},
+			{
+				onEvent: (e: any) => {
+					if (e.type === 'roll') animateDice(e.dice);
+				}
+			}
+		);
 		game.setMuted(muted);
 	}
 
@@ -152,6 +231,7 @@
 	});
 
 	onDestroy(() => {
+		clearAnimationTimers();
 		game?.dispose();
 	});
 
@@ -277,11 +357,13 @@
 						</div>
 
 						<!-- Dice -->
-						<div class="flex gap-2 my-1" data-testid="dice">
-							{#each gs.dice as d}
+						<div class="flex gap-2 my-1" data-testid="dice" data-rolling={rollingDice}>
+							{#each displayedDice as d}
 								<span
-									class="w-9 h-9 rounded-lg flex items-center justify-center text-lg font-bold"
-									style="background: {C.tileText}; color: #171A26;"
+									class="dice-cube w-9 h-9 rounded-lg flex items-center justify-center text-lg font-bold"
+									class:rolling={rollingDice}
+									class:settled={hasRolled && !rollingDice}
+									style="background: {C.tileText}; color: #171A26; --dice-settle-ms: {V.timings.diceSettleMs}ms;"
 								>{['⚀','⚁','⚂','⚃','⚄','⚅'][d - 1]}</span>
 							{/each}
 						</div>
@@ -293,6 +375,7 @@
 								data-action="roll"
 								class="px-6 py-2.5 rounded-xl font-bold transition-transform active:scale-95"
 								style="background: {C.gold}; color: #171A26;"
+								disabled={rollingDice}
 								onclick={() => game.rollDice()}
 							>🎲 ارمِ النرد</button>
 						{:else if phase === 'awaitPurchase' && isHumanTurn && pendingProp}
@@ -414,11 +497,11 @@
 						style="{tileStyles[i]} background: {tileColor(space)}; {owner !== undefined ? `box-shadow: inset 0 0 0 3px ${playerColor(owner)};` : ''}"
 					>
 						<span class="text-[clamp(10px,1.8vh,18px)] leading-none">{tileIcon(space)}</span>
-						<span class="text-[clamp(5px,0.9vh,9px)] font-bold leading-tight text-center px-0.5 truncate w-full" style="color: #171A26;">
+						<span class="text-[clamp(5px,0.9vh,9px)] font-bold leading-tight text-center px-0.5 truncate w-full" style="color: {tileForeground(space)};">
 							{space.nameAr}
 						</span>
 						{#if space.kind === 'property'}
-							<span class="text-[clamp(5px,0.9vh,9px)] font-bold leading-none" style="color: #171A26;">
+							<span class="text-[clamp(5px,0.9vh,9px)] font-bold leading-none" style="color: {tileForeground(space)};">
 								{PROPERTY_BY_ID[space.propertyId].price}
 							</span>
 						{/if}
@@ -427,10 +510,10 @@
 						{/if}
 						<!-- Tokens -->
 						<div class="absolute bottom-0 right-0 flex">
-							{#each playersOnTile(i) as p}
+							{#each playersOnTile(i) as p (p.seat)}
 								<span
-									class="inline-block w-[clamp(8px,1.6vh,16px)] h-[clamp(8px,1.6vh,16px)] rounded-full border text-[clamp(6px,1.1vh,11px)] leading-none flex items-center justify-center"
-									style="background: {playerColor(p.seat)}; border-color: #171A26;"
+									class="board-token inline-block w-[clamp(8px,1.6vh,16px)] h-[clamp(8px,1.6vh,16px)] rounded-full border text-[clamp(6px,1.1vh,11px)] leading-none flex items-center justify-center"
+									style="background: {playerColor(p.seat)}; border-color: #171A26; --token-hop-ms: {V.timings.tokenHopMs}ms;"
 									title={p.nickname}
 								>{V.tokens[p.token]}</span>
 							{/each}
@@ -452,10 +535,57 @@
 						<div class="text-xs font-bold" style="color: {C.tileText};">{p.nickname} {p.isBot ? '🤖' : ''}</div>
 						<div class="text-[11px] font-bold" style="color: {C.gold};">{p.money} ريال · {p.properties.length} 🏠</div>
 					</div>
-					{#if p.skipTurns > 0}<span title="عاصفة رملية">🌪️</span>{/if}
+					{#if p.skipTurns > 0}<span title="في السجن">🔒</span>{/if}
 					{#if p.eliminated}<span title="أفلس">💸</span>{/if}
 				</div>
 			{/each}
 		</div>
 	{/if}
 </div>
+
+<style>
+	.dice-cube {
+		transform-origin: center;
+		will-change: transform;
+	}
+
+	.dice-cube.rolling {
+		animation: dice-tumble 140ms linear infinite;
+	}
+
+	.dice-cube.settled {
+		animation: dice-settle var(--dice-settle-ms) cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+	}
+
+	.board-token {
+		animation: token-hop var(--token-hop-ms) ease-out both;
+	}
+
+	@keyframes dice-tumble {
+		0% { transform: translateY(0) rotate(0deg) scale(1); }
+		25% { transform: translateY(-5px) rotate(35deg) scale(1.08); }
+		50% { transform: translateY(1px) rotate(75deg) scale(0.94); }
+		75% { transform: translateY(-4px) rotate(115deg) scale(1.06); }
+		100% { transform: translateY(0) rotate(150deg) scale(1); }
+	}
+
+	@keyframes dice-settle {
+		0% { transform: translateY(-6px) rotate(12deg) scale(1.12); }
+		65% { transform: translateY(1px) rotate(0deg) scale(0.94); }
+		100% { transform: translateY(0) rotate(0deg) scale(1); }
+	}
+
+	@keyframes token-hop {
+		0% { transform: translateY(3px) scale(0.9); }
+		55% { transform: translateY(-6px) scale(1.08); }
+		100% { transform: translateY(0) scale(1); }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.dice-cube.rolling,
+		.dice-cube.settled,
+		.board-token {
+			animation-duration: 1ms;
+		}
+	}
+</style>

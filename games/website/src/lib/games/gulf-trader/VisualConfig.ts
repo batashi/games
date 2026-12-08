@@ -10,17 +10,17 @@ export const GT_VISUAL = {
 		tileDefault: '#2A3044',
 		tileText: '#F8FAFC',
 		tileMuted: '#9AA3B8',
-		// Property family colors (flat fills)
-		pearl: '#2DD4BF',
-		oasis: '#4ADE80',
-		frankincense: '#FBBF24',
-		fort: '#60A5FA',
-		// Special tiles
-		port: '#F472B6',
+		// Standard cheap → expensive property ladder: brown, light blue, orange, dark blue.
+		pearl: '#9A6B4F',
+		oasis: '#38BDF8',
+		frankincense: '#FB923C',
+		fort: '#1E40AF',
+		// Fixed corners and card tiles.
+		port: '#EF4444',
 		card: '#A78BFA',
-		sandstorm: '#FB923C',
-		oasisRest: '#34D399',
-		auction: '#F87171',
+		jail: '#64748B',
+		goToJail: '#2563EB',
+		oasisRest: '#22C55E',
 		// UI accents
 		gold: '#FFD166',
 		danger: '#EF4444',
@@ -35,7 +35,10 @@ export const GT_VISUAL = {
 	} as const,
 	timings: {
 		botActionMs: 900, // delay between automated bot actions
-		tokenHopMs: 200, // per-space token hop
+		diceRollMs: 700, // tumble before revealing the actual roll
+		diceFaceMs: 80, // cycling face interval while tumbling
+		diceSettleMs: 220, // final springy bounce
+		tokenHopMs: 120, // per-space token hop
 		popMs: 180 // card/popup spring
 	},
 	upgradeIcons: ['', '🏕️', '🏪', '🏰'] as const // tier 1..3: stall, shop, souq

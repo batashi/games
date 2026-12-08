@@ -250,19 +250,26 @@ test.describe('game smoke tests', () => {
 		await expect(page.locator('[data-tile="23"]')).toBeVisible();
 		await expect(page.locator('[data-testid="player-panels"]')).toBeVisible();
 
-		// Roll the dice and complete the human turn (buy or skip, then end turn).
+		// Dice tumble before revealing the result; then buy or decline the property.
 		await page.locator('[data-action="roll"]').click();
-		await page.waitForTimeout(500);
+		const dice = page.locator('[data-testid="dice"]');
+		await expect(dice).toHaveAttribute('data-rolling', 'false', { timeout: 2500 });
+		// Dismiss a Majlis card before using the actions beneath its overlay.
+		const card = page.locator('[data-testid="majlis-card"]');
+		if (await card.isVisible().catch(() => false)) await card.click();
 		const buy = page.locator('[data-action="buy"]');
 		const skip = page.locator('[data-action="skip"]');
 		if (await buy.isVisible().catch(() => false)) {
 			if (await buy.isEnabled().catch(() => false)) await buy.click();
 			else await skip.click();
 		}
-		// Dismiss a Majlis card if one popped up.
-		const card = page.locator('[data-testid="majlis-card"]');
-		if (await card.isVisible().catch(() => false)) await card.click();
+		// Declining starts an auction: pass human bids and let the bot respond.
 		const endTurn = page.locator('[data-action="end-turn"]');
+		const pass = page.locator('[data-action="pass"]');
+		for (let i = 0; i < 5 && !(await endTurn.isVisible().catch(() => false)); i++) {
+			if (await pass.isVisible().catch(() => false)) await pass.click();
+			await page.waitForTimeout(1000);
+		}
 		if (await endTurn.isVisible().catch(() => false)) await endTurn.click();
 
 		// Let the bot take its turn.
