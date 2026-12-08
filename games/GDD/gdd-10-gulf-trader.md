@@ -4,7 +4,7 @@
 **Arabic Name:** تاجر الخليج  
 **English Name:** Gulf Trader  
 **Icon:** 🐪 (final icon: a brass compass over a desert-trade board)  
-**Version:** 1.2  
+**Version:** 1.4
 **Date:** 2026-12-08  
 **Studio:** Aldoolab  
 **Platform:** Sahara Play / صحراء بلاي  
@@ -84,11 +84,12 @@ The game is entertainment-first; learning emerges from play rather than drills.
 
 1. On your turn, **roll the dice** (tap the dice) and your token walks around the circuit.
 2. Resolve the landed space:
-   - **Unowned property** → option to buy at listed price (or skip).
+   - **Unowned property** → buy at the listed price, or decline to open an auction for all players.
    - **Owned by you** → option to upgrade (if you own the full family).
    - **Owned by rival** → pay the fee shown on the tile.
    - **Majlis card** → draw a card and follow it.
-   - **Sandstorm** → miss your next turn.
+   - **Jail** → just visiting; safe, with no penalty.
+   - **Go to Jail** → move directly to Jail, collect no Port profit, and miss the next turn.
    - **Oasis** → rest; nothing happens (safe space).
 3. Passing or landing on the **Port** (start) earns a **caravan profit** of 200 riyals.
 4. Turns rotate. Play ends by mode rules (§6).
@@ -111,16 +112,20 @@ The game is entertainment-first; learning emerges from play rather than drills.
 
 ### 7.1 The Board (24 spaces)
 
-A compact loop — smaller than classic 40-space boards — so matches stay short.
+A compact loop — smaller than classic 40-space boards — so matches stay short. The four corners always keep fixed special roles; properties sit between them, and the top-right corner is always the negative **Go to Jail** space. Indexes below are zero-based to match `BOARD`.
 
-| # | Spaces | Notes |
+| Index | Space | Notes |
 |---|--------|-------|
-| 1 | **الميناء / The Port** | Start. Passing or landing pays 200 riyals caravan profit. |
-| 16 | **Properties** in 4 families of 4 | See §7.2. |
-| 4 | **بطاقة المجلس / Majlis Card** | 2 "Opportunity" + 2 "Community" style decks (original text, §7.4). |
-| 1 | **عاصفة رملية / Sandstorm** | Miss next turn. |
-| 1 | **واحة الراحة / Oasis Rest** | Safe; nothing happens. |
-| 1 | **سوق المزاد / Bazaar Auction** | Bank auctions one random unowned property; all players may bid. |
+| 0 | **الميناء / The Port** | Start corner. Passing or landing pays 200 riyals caravan profit. |
+| 1–4 | **Pearl Diving properties** | Cheapest family; Opportunity at 5 closes the side. |
+| 6 | **السجن / Jail** | Corner. Just visiting; safe, no penalty. |
+| 7–10 | **Oasis & Dates properties** | Community at 11 closes the side. |
+| 12 | **اذهب إلى السجن / Go to Jail** | Top-right negative corner. Move to 6, no Port profit, miss next turn. |
+| 13–16 | **Frankincense Trade properties** | Opportunity at 17 closes the side. |
+| 18 | **واحة الراحة / Oasis Rest** | Safe Free-Parking-equivalent corner; nothing happens. |
+| 19–22 | **Fort & Sea properties** | Most expensive family; Community at 23 closes the side. |
+
+There is no random auction space. Declining an unowned property immediately opens an auction for that same property; every active trader, including the player who declined, may bid. If everyone passes, it remains unowned.
 
 ### 7.2 Property Families & Prices
 
@@ -129,7 +134,7 @@ Four families of four properties each. Owning a **full family** unlocks upgrades
 | Family | Properties | Buy price | Base fee |
 |---|---|---|---|
 | 🟤 **Pearl Diving** (الغوص) | Pearl Bank, Diver's Rest, Oyster Dock, Captain's Berth | 60–100 | 6–12 |
-| 🟢 **Oasis & Dates** (الواحة) | Palm Grove, Date Press, Well House, Caravanserai | 100–140 | 10–16 |
+| 🩵 **Oasis & Dates** (الواحة) | Palm Grove, Date Press, Well House, Caravanserai | 100–140 | 10–16 |
 | 🟠 **Frankincense Trade** (اللبان) | Resin Field, Drying Yard, Packer's Stall, Incense Road | 140–180 | 14–20 |
 | 🔵 **Fort & Sea** (القلعة) | Watchtower, Fort Gate, Harbor Chain, Governor's Quay | 180–240 | 20–30 |
 
@@ -239,12 +244,12 @@ The presentation follows the visual language popularized by [richup.io](https://
 
 - **Backdrop:** deep charcoal-navy page background; the board floats centered on it with a soft drop shadow.
 - **Board:** a square loop of flat **rounded-rectangle tiles** around the edge, viewed straight from above. No 3D perspective, no textures, no gradients on tiles — flat color fills only.
-- **Tile coding:** each property family gets one bold saturated color (pearl = teal, oasis = green, frankincense = amber, fort & sea = blue); tiles carry a **white line icon + short Arabic name**. Special spaces (Port, Majlis card, Sandstorm, Oasis, Auction) are icon-first tiles with a single large glyph.
+- **Tile coding:** colors follow the familiar cheap-to-expensive property ladder: Pearl = brown `#9A6B4F`, Oasis = light blue `#38BDF8`, Frankincense = orange `#FB923C`, Fort & Sea = dark blue `#1E40AF`. Port is red, Jail grey, Go to Jail police blue, Oasis Rest green, and Majlis cards purple. Icons duplicate the color coding, and dark tiles use white text for contrast.
 - **Center stage:** the middle of the board is open space. It holds the **big dice** (large rounded white cubes, tumbling animation on roll) and doubles as the popup stage for Majlis cards, purchase dialogs, and auction panels — events appear in the center, not at screen edges.
 - **Tokens:** simple flat colored discs with a white animal glyph (camel, dhow, falcon, palm) — readable at a glance, no 3D models.
 - **Deed cards:** tapping any property opens a richup-style deed card: dark rounded card, family-color header with the property icon, name in large white type, and a colored footer strip showing upgrade pips (stall/shop/souq icons) and the fee table.
 - **Typography:** one geometric rounded typeface, large numerals, generous whitespace — minimal chrome, no ornamental frames.
-- **Motion:** everything animates with quick springy easing (150–250 ms): tokens hop tile-to-tile, coins fly along arcs, cards pop with scale+fade.
+- **Motion:** dice tumble for 700 ms with faces cycling every 80 ms, then settle with a 220 ms spring bounce. Tokens hop one tile every 120 ms rather than teleporting. Other UI uses quick springy easing (150–250 ms). Reduced-motion preferences shorten CSS animation to 1 ms.
 
 ### 9.1 Layout
 
@@ -259,7 +264,7 @@ The presentation follows the visual language popularized by [richup.io](https://
 - **Purchase:** deed card flips into view, coins pour from the buyer's panel, tile gains a thin owner-color border.
 - **Fee paid:** coin chips fly in an arc from payer panel to owner panel; owner disc does a happy hop (squash-and-stretch).
 - **Upgrade:** tile icon swaps to the next tier (stall → shop → souq) with a spring pop and a puff of flat sand particles.
-- **Sandstorm:** flat swirling sand ring around the token for one turn; tile icon wobbles.
+- **Go to Jail:** token moves to the Jail corner, the police tile pops, and a lock badge remains on the player panel until the skipped turn resolves.
 - **Bankruptcy:** token disc gently slides to the sideline and desaturates; sympathetic oud phrase — never mocking.
 - **Win:** confetti burst over the board center, victory fanfare, net-worth breakdown as a flat results card.
 
@@ -284,7 +289,7 @@ All audio procedural via Web Audio API (no external assets), matching the establ
 | Fee received | Coin clinks + rising oud pluck |
 | Upgrade | Sand puff + hammer taps |
 | Majlis card | Paper slide + chime |
-| Sandstorm | Filtered noise whoosh |
+| Go to Jail | Short wooden knock |
 | Auction gavel | Wood knock |
 | Win / lose | Short oud fanfare / gentle phrase |
 | Background music | Calm majlis oud-and-rahmani loop; slight tempo lift in the final 3 rounds |
@@ -321,10 +326,10 @@ All audio procedural via Web Audio API (no external assets), matching the establ
 
 ### 13.2 Procedural Assets
 
-- Board: CSS-grid/SVG tile loop — rounded rectangles with flat fills, inline SVG line icons (port, palm, pearl, fort, dhow, falcon, camel, dice, card, sandstorm).
-- Tokens: colored discs with inline SVG glyphs; upgrade pips as small building icons on tiles.
+- Board: CSS-grid tile loop — rounded rectangles with flat fills and inline emoji icons (port, palm, pearl, fort, dhow, falcon, camel, dice, cards, jail, police).
+- Tokens: colored discs with emoji glyphs; upgrade pips as small building icons on tiles.
 - Cards: Svelte-rendered flat panels, no image files.
-- Palette tokens (initial): backdrop `#171A26`, board well `#1F2433`, pearl `#2DD4BF`, oasis `#4ADE80`, frankincense `#FBBF24`, fort `#60A5FA`, special `#A78BFA`, text `#F8FAFC`. Final values tuned in `VisualConfig`.
+- Palette tokens: backdrop `#171A26`, board well `#1F2433`, pearl `#9A6B4F`, oasis `#38BDF8`, frankincense `#FB923C`, fort `#1E40AF`, cards `#A78BFA`, Port `#EF4444`, Jail `#64748B`, Go to Jail `#2563EB`, Oasis Rest `#22C55E`, text `#F8FAFC`. All values and motion timings are tuned in `VisualConfig`.
 
 ### 13.3 Data Contract
 
@@ -365,8 +370,8 @@ export interface LobbyConfig {
 
 ### 13.4 Testing
 
-- Unit tests for: dice/movement wrap-around, buy/fee/upgrade transactions, family-ownership upgrade gating, bankruptcy auto-sell, sandstorm turn-skip, Majlis card effects, Quick Match net-worth scoring, AI decision sanity (never buys into bankruptcy), lobby seat transitions (open→bot, open→human, disconnect→bot takeover, host migration).
-- E2E smoke test: load `/play/gulf-trader`, start Quick Match from the lobby with 1 human + 3 bots, roll dice, complete one turn, assert zero console errors.
+- Unit tests for: fixed board corners and card positions, dice/movement wrap-around, buy/fee/upgrade transactions, family-ownership upgrade gating, bankruptcy auto-sell, Go to Jail movement without Port profit and turn-skip, declined-purchase auctions, Majlis card effects, Quick Match net-worth scoring, AI decision sanity (never buys or bids into bankruptcy), and lobby seat transitions.
+- E2E smoke test: load `/play/gulf-trader`, start Quick Match with the default 1 human + 1 bot, verify dice settle after tumbling, complete a purchase or declined-purchase auction, end the turn, and assert zero console errors.
 - Rollout: v1 ships local + bots (lobby fully working offline); online rooms ship in v2 on the platform's planned Colyseus server using the same `LobbyConfig` contract.
 
 ---
@@ -378,4 +383,5 @@ export interface LobbyConfig {
 | 1.0 | 2026-12-08 | Initial GDD for Gulf Trader / تاجر الخليج. |
 | 1.1 | 2026-12-08 | Visual direction changed from Babylon.js 3D diorama to a flat 2D dark-mode board inspired by richup.io (§9.0); content, mechanics, and economy unchanged. Engine, UI, and technical notes updated accordingly. |
 | 1.2 | 2026-12-08 | Added lobby & match setup (§7.8): mixed human/bot seats, invite-code rooms, add-bot-anytime, disconnect bot takeover, host migration. Safety section strengthened (no public matchmaking). LobbyConfig data contract and rollout plan added. |
-| 1.3 | 2026-12-08 | v1 implemented and shipped (local + bots): `GulfTraderLogic.ts` pure rules engine (32 unit tests), `GulfTraderAudio.ts` procedural audio, flat 2D board UI per §9.0, lobby with seat cycling and Quick/Classic toggle, auction, upgrades, Majlis cards, E2E smoke test. Doubles grant an extra roll (max 2). Online rooms deferred to v2 per §13.4 rollout. |
+| 1.3 | 2026-12-08 | v1 implemented and shipped (local + bots): `GulfTraderLogic.ts` pure rules engine (25 logic unit tests plus 7 audio tests), `GulfTraderAudio.ts` procedural audio, flat 2D board UI per §9.0, lobby with seat cycling and Quick/Classic toggle, auction, upgrades, Majlis cards, E2E smoke test. Doubles grant an extra roll (max 2). Online rooms deferred to v2 per §13.4 rollout. |
+| 1.4 | 2026-12-08 | Standardized the board: fixed Port/Jail/Go-to-Jail/Oasis corners at 0/6/12/18, property sides reordered cheap-to-expensive, and top-right is always negative. Jail replaces the Sandstorm space; sandstorms remain only as card text. The random Auction space was removed — declining a purchase now auctions that property. Adopted the standard brown/light-blue/orange/dark-blue color ladder. Added 700 ms dice tumble, 220 ms settle, and 120 ms tile-by-tile token hops. Tests updated for all new rules. |
