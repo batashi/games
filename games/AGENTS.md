@@ -20,6 +20,7 @@ Seven original games are specified in the repository, and a new **Math / ريا�
 | `falcon` | Falcon Flight | رحلة الصقر | Ready (design + playable) |
 | `majlis-host` | Majlis Host | ضيافة المجلس | Ready (design + playable) |
 | `number-vault` | Number Vault | خزنة الأرقام | Beta (educational math prototype) |
+| `gulf-trader` | Gulf Trader | تاجر الخليج | Beta (playable: local + bots; online rooms planned) |
 
 The math section targets Grade 5 (age 9–11) and is aligned with the Cambridge / Oman MOE mathematics scope. Additional games may be added to `data/games.json` as the catalogue grows.
 
@@ -43,7 +44,8 @@ The math section targets Grade 5 (age 9–11) and is aligned with the Cambridge 
 │   ├── gdd-05-souq-alfereej.md
 │   ├── gdd-06-falcon-flight.md
 │   ├── gdd-07-majlis-host.md
-│   └── gdd-08-number-vault.md
+│   ├── gdd-08-number-vault.md
+│   └── gdd-10-gulf-trader.md
 ├── math/                       # Mathematics curriculum source material and planning
 │   ├── grade-5-toc.md
 │   ├── math-games-proposal.md

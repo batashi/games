@@ -340,6 +340,52 @@
       "metaTitleEn": "Souq Arithmetic — Money Math Game for Kids",
       "metaDescriptionAr": "العب حسابات السوق مجاناً. تعلم الجمع والطرح والضرب والباقي في لعبة تعليمية داخل سوق عُماني.",
       "metaDescriptionEn": "Play Souq Arithmetic for free. Learn addition, subtraction, multiplication, and change in an educational game set in an Omani souq."
+    },
+    {
+      "id": "gulf-trader",
+      "slug": "gulf-trader",
+      "nameAr": "تاجر الخليج",
+      "nameEn": "Gulf Trader",
+      "taglineAr": "اشترِ الأسواق والقلاع واجمع الرسوم من منافسيك",
+      "taglineEn": "Buy souqs and forts, and collect fees from your rivals",
+      "descriptionAr": "لعبة لوحية عائلية للتجارة: سافر عبر حلقة تجارية خليجية، اشترِ الغوص والواحات وطرق اللبان والقلاع، طوّرها من بسطة إلى سوق، واجمع الرسوم من التجار المنافسين. اسحب بطاقات المجلس، وانجُ من العواصف الرملية، وكن آخر تاجر يقف.",
+      "descriptionEn": "A family board-trading game: travel a Gulf trading circuit, buy pearl banks, oases, frankincense routes, and forts, upgrade them from a stall to a souq quarter, and collect fees from rival traders. Draw Majlis cards, survive sandstorms, and be the last trader standing.",
+      "icon": "🐪",
+      "genre": "board-trading",
+      "genreLabelAr": "تجارة لوحية",
+      "genreLabelEn": "Board Trading",
+      "ageRange": "8-12",
+      "sessionLength": "8-15 min",
+      "modes": ["single", "local", "practice"],
+      "countries": ["OM", "SA", "AE", "QA", "BH", "KW"],
+      "status": "beta",
+      "subject": "games",
+      "supportedPlatforms": ["desktop", "tablet", "mobile"],
+      "heroImage": "/images/games/gulf-trader-hero.webp",
+      "thumbnail": "/images/games/gulf-trader-thumb.webp",
+      "video": "/videos/gulf-trader-loop.webm",
+      "howToPlayAr": [
+        "اضغط على النرد لتحريك رمزك حول الحلقة التجارية",
+        "اشترِ العقارات غير المملوكة التي تقف عليها",
+        "طوّر عقاراتك من بسطة إلى دكان إلى سوق عند امتلاك العائلة كاملة",
+        "اجمع الرسوم من المنافسين الذين يقفون على عقاراتك",
+        "اجتز الميناء لتحصل على ربح القافلة ٢٠٠ ريال",
+        "تجنب الإفلاس وابقَ آخر تاجر في اللعبة"
+      ],
+      "howToPlayEn": [
+        "Tap the dice to move your token around the trading circuit",
+        "Buy unowned properties you land on",
+        "Upgrade from stall to shop to souq once you own a full family",
+        "Collect fees from rivals who land on your properties",
+        "Pass the Port to earn the 200-riyal caravan profit",
+        "Avoid bankruptcy and be the last trader standing"
+      ],
+      "culturalNoteAr": "كانت طرق التجارة الخليجية تربط الموانئ بالواحات ووديان اللبان، ويقطعها التجار بالجمال والسفن. لعبة تاجر الخليج تحيي روح التجارة القديمة ومهارات الحساب والتخطيط التي تعلمها التجار الصغار.",
+      "culturalNoteEn": "Gulf trade routes linked ports, oases, and frankincense wadis, crossed by traders on camels and dhows. Gulf Trader recreates the spirit of that old commerce and the arithmetic and planning skills young traders learned.",
+      "metaTitleAr": "تاجر الخليج - لعبة لوحية للتجارة والتخطيط للأطفال",
+      "metaTitleEn": "Gulf Trader — Family Board Trading Game",
+      "metaDescriptionAr": "العب تاجر الخليج. لعبة لوحية عائلية: اشترِ العقارات الخليجية وطوّرها واجمع الرسوم في رحلة تجارية عبر الخليج.",
+      "metaDescriptionEn": "Play Gulf Trader, a family board-trading game: buy and upgrade Gulf properties, collect fees, and out-trade your rivals."
     }
   ]
 }

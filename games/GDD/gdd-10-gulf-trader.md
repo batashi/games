@@ -1,0 +1,381 @@
+# GDD 10 — Gulf Trader / تاجر الخليج
+
+**Game ID:** `gulf-trader`  
+**Arabic Name:** تاجر الخليج  
+**English Name:** Gulf Trader  
+**Icon:** 🐪 (final icon: a brass compass over a desert-trade board)  
+**Version:** 1.2  
+**Date:** 2026-12-08  
+**Studio:** Aldoolab  
+**Platform:** Sahara Play / صحراء بلاي  
+**Engine:** Svelte 5 flat 2D board (CSS/SVG/DOM) — no 3D engine required  
+**Target Age:** 8–12  
+**Subject:** Strategy, money management, mental arithmetic  
+
+> **Trademark note:** Gulf Trader is an original board-trading game *inspired by* the property-trading genre. It does not use the Monopoly name, board layout, card text, tokens, or any other trademarked elements.
+
+---
+
+## 1. Elevator Pitch
+
+Four traders set out from the old port with a bag of riyals and a caravan. Travel a loop around a Gulf trading map, **buy** souqs, palm groves, pearl banks, and forts, **upgrade** them from a simple stall to a bustling souq quarter, and **collect fees** from every trader who lands on your property. Draw **Majlis cards** for surprises, survive sandstorms, and out-trade your rivals. The last trader standing — or the richest after the final round — wins.
+
+## 2. Game Identity
+
+| Field | Value |
+|-------|-------|
+| **Genre** | Family board trading / light strategy |
+| **Play Modes** | Single-player vs 1–3 bots; local pass-and-play (2–4 players); online invite-code rooms (2–4 players, mixed human/bot seats) |
+| **Online Feasible** | Yes — turn-based; invite-only rooms with random codes; empty seats can be bots; no public matchmaking (child safety, §11) |
+| **Estimated Effort** | Large |
+| **Session Length** | Quick Match 8–12 min; Classic 15–25 min |
+| **Accessibility** | Tap-only play, ≥ 64 px touch targets, large numerals, color-blind-safe family colors (icon + color coding) |
+
+### 2.1 GameConfig Contract
+
+```ts
+export const gulfTraderConfig: GameConfig = {
+  id: 'gulf-trader',
+  name: 'تاجر الخليج',
+  nameEn: 'Gulf Trader',
+  icon: '🐪',
+  supportsSingle: true,
+  supportsLocal: true,
+  supportsPractice: true,
+  supportsDaily: false,
+  supportsOnline: false, // future: invite-only rooms
+  gameKey: 'GulfTraderGame',
+  preloadAssets: [],
+};
+```
+
+---
+
+## 3. Theme & Narrative
+
+The year is long before the age of oil. You are a young trader whose family owns a small caravan. The **Grand Bazaar Season** has begun: a great trading circuit linking a port, an oasis, a frankincense wadi, and a fort town. Every location on the circuit can be bought, developed, and earned from.
+
+Winning is not about luck alone — the best trader **counts money quickly**, **plans routes**, and **knows when to buy and when to save**.
+
+### 3.1 Setting Details
+
+- **Era:** Pre-modern Gulf, trading-season time.
+- **The circuit:** A stylized map loop connecting four regions: **Port** (ميناء), **Oasis** (واحة), **Frankincense Wadi** (وادي اللبان), **Fort Town** (بلدة القلعة).
+- **Players:** 2–4 trader tokens — camel, dhow, falcon, and palm — each with a distinct color and icon.
+- **Currency:** Riyals (whole numbers only in v1; no decimals to keep mental math fast for kids).
+
+---
+
+## 4. Learning Objectives (secondary, organic)
+
+| Skill | In-game action |
+|---|---|
+| **Money arithmetic** | Count change, sum fees, compare prices vs. savings. |
+| **Mental math under time pressure** | Quick Match turn timer keeps calculations snappy. |
+| **Estimation & planning** | Decide whether to buy now or save for an upgrade. |
+| **Basic probability intuition** | Dice and card draws teach "likely vs. unlikely" naturally. |
+| **Social skills** | Turn-taking, winning and losing gracefully. |
+
+The game is entertainment-first; learning emerges from play rather than drills.
+
+---
+
+## 5. Core Loop
+
+1. On your turn, **roll the dice** (tap the dice) and your token walks around the circuit.
+2. Resolve the landed space:
+   - **Unowned property** → option to buy at listed price (or skip).
+   - **Owned by you** → option to upgrade (if you own the full family).
+   - **Owned by rival** → pay the fee shown on the tile.
+   - **Majlis card** → draw a card and follow it.
+   - **Sandstorm** → miss your next turn.
+   - **Oasis** → rest; nothing happens (safe space).
+3. Passing or landing on the **Port** (start) earns a **caravan profit** of 200 riyals.
+4. Turns rotate. Play ends by mode rules (§6).
+
+---
+
+## 6. Win / Lose Conditions
+
+| Mode | End condition | Winner |
+|---|---|---|
+| **Quick Match** | After 12 full rounds, or when only one trader has money | Highest **net worth** (cash + property value + upgrades) |
+| **Classic** | When only one trader remains solvent | Last trader standing |
+
+- **Bankruptcy:** If you cannot pay a fee even after the game auto-sells your upgrades and properties at half price, you are out; your properties return to the bank.
+- **No player elimination shame:** eliminated traders become "spectator camels" cheering from the sideline — friendly, not punishing.
+
+---
+
+## 7. Mechanics
+
+### 7.1 The Board (24 spaces)
+
+A compact loop — smaller than classic 40-space boards — so matches stay short.
+
+| # | Spaces | Notes |
+|---|--------|-------|
+| 1 | **الميناء / The Port** | Start. Passing or landing pays 200 riyals caravan profit. |
+| 16 | **Properties** in 4 families of 4 | See §7.2. |
+| 4 | **بطاقة المجلس / Majlis Card** | 2 "Opportunity" + 2 "Community" style decks (original text, §7.4). |
+| 1 | **عاصفة رملية / Sandstorm** | Miss next turn. |
+| 1 | **واحة الراحة / Oasis Rest** | Safe; nothing happens. |
+| 1 | **سوق المزاد / Bazaar Auction** | Bank auctions one random unowned property; all players may bid. |
+
+### 7.2 Property Families & Prices
+
+Four families of four properties each. Owning a **full family** unlocks upgrades.
+
+| Family | Properties | Buy price | Base fee |
+|---|---|---|---|
+| 🟤 **Pearl Diving** (الغوص) | Pearl Bank, Diver's Rest, Oyster Dock, Captain's Berth | 60–100 | 6–12 |
+| 🟢 **Oasis & Dates** (الواحة) | Palm Grove, Date Press, Well House, Caravanserai | 100–140 | 10–16 |
+| 🟠 **Frankincense Trade** (اللبان) | Resin Field, Drying Yard, Packer's Stall, Incense Road | 140–180 | 14–20 |
+| 🔵 **Fort & Sea** (القلعة) | Watchtower, Fort Gate, Harbor Chain, Governor's Quay | 180–240 | 20–30 |
+
+### 7.3 Upgrades
+
+Three upgrade tiers per property, only if you own the whole family:
+
+| Tier | Name | Cost | Fee multiplier |
+|---|---|---|---|
+| 1 | بسطة / Stall | 50 | ×2 |
+| 2 | دكان / Shop | 100 | ×4 |
+| 3 | سوق / Souq Quarter | 150 | ×7 |
+
+Upgrade costs are uniform so children can plan easily.
+
+### 7.4 Majlis Cards (original, culturally positive)
+
+Two small decks, 10 cards each. Examples:
+
+**Opportunity (فرصة):**
+- "A sailor pays you 50 riyals for guiding his dhow to harbor." (+50)
+- "Your falcon wins the race! Collect 75 riyals." (+75)
+- "A sandstorm scattered your caravan. Pay 40 riyals for repairs." (−40)
+- "Move forward to the nearest Frankincense property."
+
+**Community (مساعدة):**
+- "The neighborhood shares dates at the majlis. Collect 20 riyals from each player." (+20 each)
+- "You helped repair the well. Advance to the Oasis." (move)
+- "Pay 30 riyals toward the new fort gate." (−30)
+- "Grandmother's blessing: your next fee is waived." (shield)
+
+No card ever eliminates a player outright; swings stay modest (±100 riyals max).
+
+### 7.5 Economy Tuning
+
+- **Starting money:** 600 riyals per trader.
+- Total property value ≈ 2,200; total upgrade cost per family ≈ 1,800 for all three tiers on all four properties — enough sinks that money circulates.
+- Target: a Quick Match leader should reach ~1,200–1,800 net worth by round 12.
+
+### 7.6 AI Opponents
+
+Three personalities, all reading the same public game state (no cheating):
+
+| AI | Behaviour |
+|---|---|
+| **قاسم / Qasim the Cautious** | Buys only below 120 riyals, upgrades late, keeps 200+ reserve. |
+| **مريم / Mariam the Merchant** | Buys almost everything, upgrades aggressively, bids high at auctions. |
+| **سالم / Salem the Sailor** | Balanced; upgrades only full families; bids modestly. |
+
+### 7.7 Difficulty Progression (single-player campaign)
+
+| Stage | Opponents | Mode | Twist |
+|---|---|---|---|
+| 1 | Qasim | Quick | Tutorial prompts on |
+| 2 | Salem | Quick | — |
+| 3 | Mariam | Quick | Higher fees on Fort & Sea family |
+| 4 | Qasim + Salem | Quick | — |
+| 5 | Mariam + Salem | Classic | Full game |
+
+### 7.8 Lobby & Match Setup
+
+Every match — local or online — starts in a shared **lobby screen** with four seats around a mini board preview. Each seat is one of three states:
+
+| Seat state | Meaning |
+|---|---|
+| **Human** | A real player occupies the seat (the host, a pass-and-play player, or a remote guest). |
+| **Bot** | Filled with an AI personality (§7.6) — host picks Qasim, Mariam, or Salem per seat. |
+| **Open** | Waiting for a real player to join. |
+
+**Setup flow:**
+
+1. Host picks mode (Quick / Classic) and configures the four seats: tap a seat to cycle **Open → Bot → Closed** (closed = fewer than 4 players).
+2. **Local match:** seats marked Human are played pass-and-play on one device; bots play themselves. Start anytime — at least 2 active seats required.
+3. **Online match:** the room shows a **random 6-character invite code** (non-sequential, per platform safety rules). Friends/family open the game, enter the code, pick a nickname + token, and take an Open seat.
+4. Host can **add a bot to any Open seat at any time**, including after the match has started (the bot takes over that seat from the next turn). This is the "don't wait around" escape hatch: start with open seats, and if nobody joins by round 2, the host taps "fill with bots".
+5. The match starts when the host taps **Start** with ≥ 2 active seats (human or bot). Open seats at start are simply removed (or converted per host choice).
+
+**Mid-game rules:**
+
+- **Disconnect:** if a remote player drops, their seat is auto-played by a bot (Salem, balanced) after 30 seconds; a "reconnecting…" badge shows on their panel. If they rejoin with the same code within 5 minutes, they resume their seat at the start of their next turn.
+- **Bot → human takeover:** between turns, the host can open a bot seat; a player joining with the code takes it over from the next round. The takeover is announced with a neutral banner ("a new trader joined the caravan").
+- **Host leaves:** host role passes to the longest-present human; if no humans remain, the room closes.
+- **Emotes:** the only interaction between remote players is the platform's preset emoji/phrase reactions — no free text (§11).
+
+---
+
+## 8. Controls
+
+| Input | Action |
+|---|---|
+| **Tap dice** | Roll and move. |
+| **Tap Buy / Skip buttons** | Resolve unowned property. |
+| **Tap Upgrade** | Buy next tier (when available). |
+| **Tap End Turn** | Finish turn after resolution. |
+| **Tap property tile** | Inspect price, owner, fee table. |
+| **Tap + / − at auction** | Adjust bid; tap gavel to confirm. |
+
+All interactions work with mouse and touch; hot-seat mode hides other players' hands (there are none — all state is public, so pass-and-play is trivially safe).
+
+---
+
+## 9. UI / Feedback
+
+### 9.0 Visual Direction (richup.io-inspired)
+
+The presentation follows the visual language popularized by [richup.io](https://richup.io): a **flat, dark-mode, top-down board** with bold saturated tiles. Style is inspired by, never copied — all art is original and procedural, and all content stays Gulf-themed per §3.
+
+- **Backdrop:** deep charcoal-navy page background; the board floats centered on it with a soft drop shadow.
+- **Board:** a square loop of flat **rounded-rectangle tiles** around the edge, viewed straight from above. No 3D perspective, no textures, no gradients on tiles — flat color fills only.
+- **Tile coding:** each property family gets one bold saturated color (pearl = teal, oasis = green, frankincense = amber, fort & sea = blue); tiles carry a **white line icon + short Arabic name**. Special spaces (Port, Majlis card, Sandstorm, Oasis, Auction) are icon-first tiles with a single large glyph.
+- **Center stage:** the middle of the board is open space. It holds the **big dice** (large rounded white cubes, tumbling animation on roll) and doubles as the popup stage for Majlis cards, purchase dialogs, and auction panels — events appear in the center, not at screen edges.
+- **Tokens:** simple flat colored discs with a white animal glyph (camel, dhow, falcon, palm) — readable at a glance, no 3D models.
+- **Deed cards:** tapping any property opens a richup-style deed card: dark rounded card, family-color header with the property icon, name in large white type, and a colored footer strip showing upgrade pips (stall/shop/souq icons) and the fee table.
+- **Typography:** one geometric rounded typeface, large numerals, generous whitespace — minimal chrome, no ornamental frames.
+- **Motion:** everything animates with quick springy easing (150–250 ms): tokens hop tile-to-tile, coins fly along arcs, cards pop with scale+fade.
+
+### 9.1 Layout
+
+- **Center:** flat 2D board loop; dice and event popups live in the board's open middle.
+- **Corners of the board:** the four players' panels (avatar disc, name, cash) sit just outside each board corner, richup-style — the active player's panel glows in their color.
+- **Bottom bar (mobile: bottom sheet):** active player's cash, dice button, and context actions (Buy / Skip / Upgrade / End Turn).
+- **Side strip (desktop only):** compact ledger of all players' cash and property counts — all state is public.
+- **Card overlay:** Majlis cards appear in the board center as a large flat illustrated card with one-tap dismiss.
+
+### 9.2 Feedback Rules
+
+- **Purchase:** deed card flips into view, coins pour from the buyer's panel, tile gains a thin owner-color border.
+- **Fee paid:** coin chips fly in an arc from payer panel to owner panel; owner disc does a happy hop (squash-and-stretch).
+- **Upgrade:** tile icon swaps to the next tier (stall → shop → souq) with a spring pop and a puff of flat sand particles.
+- **Sandstorm:** flat swirling sand ring around the token for one turn; tile icon wobbles.
+- **Bankruptcy:** token disc gently slides to the sideline and desaturates; sympathetic oud phrase — never mocking.
+- **Win:** confetti burst over the board center, victory fanfare, net-worth breakdown as a flat results card.
+
+### 9.3 Readability
+
+- Every property tile shows its price as a large numeral; fees live on the deed card.
+- Family color is duplicated as a **corner pattern** (dots, stripes, waves, diamonds) for color-blind players.
+- Dark board + bright tiles keeps contrast high on cheap tablet screens, indoors and in sunlight.
+- Arabic-first UI (RTL board labels); English via the platform language toggle.
+
+---
+
+## 10. Audio
+
+All audio procedural via Web Audio API (no external assets), matching the established engine pattern (`setMuted/getMuted/playMusic/stopMusic/playSfx/dispose`).
+
+| Event | Sound |
+|---|---|
+| Dice roll | Two wooden clicks + rattle |
+| Token steps | Soft camel-foot thuds (one per space) |
+| Purchase | Coin pour + scroll unfurl |
+| Fee received | Coin clinks + rising oud pluck |
+| Upgrade | Sand puff + hammer taps |
+| Majlis card | Paper slide + chime |
+| Sandstorm | Filtered noise whoosh |
+| Auction gavel | Wood knock |
+| Win / lose | Short oud fanfare / gentle phrase |
+| Background music | Calm majlis oud-and-rahmani loop; slight tempo lift in the final 3 rounds |
+
+---
+
+## 11. Safety & Compliance
+
+- No free text input, no chat; the only online interaction is **preset emoji/phrase reactions**.
+- **No public matchmaking.** Online play is invite-code rooms only — children are never matched with strangers. Room codes are random and non-sequential, rooms are capacity-capped (4), and every player has instant leave/report.
+- Nicknames are optional, length-capped, and run through the platform word filter; tokens and avatars come from fixed sets.
+- No ads inside gameplay.
+- All state is public — no hidden-information bullying vectors.
+- Friendly elimination framing ("spectator camel"); no mocking audio or visuals.
+
+---
+
+## 12. Monetization
+
+- Core game free (single, local, campaign).
+- Optional future pack: new board circuits (e.g., a Salalah khareef board, a Kuwait pearling board) and cosmetic token skins.
+- Ads only on adult-facing website pages, never in-game.
+
+---
+
+## 13. Technical Notes
+
+### 13.1 Stack
+
+- **Logic:** pure TypeScript in `website/src/lib/games/gulf-trader/GulfTraderLogic.ts` — full game state machine, no rendering imports; fully unit-testable.
+- **Presentation:** flat 2D board built with **Svelte 5 + CSS/SVG** (no Babylon.js — a top-down flat board is lighter, sharper, and cheaper on Tier-1 tablets than a 3D scene). All visual values (palette, tile colors, spacing, animation timings) live in a typed `VisualConfig` object — the richup-style look is tuned in one place.
+- **Audio:** `GulfTraderAudio.ts` procedural Web Audio engine.
+- **Wrapper:** `GulfTraderGame.ts` (logic + audio + callbacks), `GulfTrader.svelte` component, `/play/gulf-trader` route branch.
+
+### 13.2 Procedural Assets
+
+- Board: CSS-grid/SVG tile loop — rounded rectangles with flat fills, inline SVG line icons (port, palm, pearl, fort, dhow, falcon, camel, dice, card, sandstorm).
+- Tokens: colored discs with inline SVG glyphs; upgrade pips as small building icons on tiles.
+- Cards: Svelte-rendered flat panels, no image files.
+- Palette tokens (initial): backdrop `#171A26`, board well `#1F2433`, pearl `#2DD4BF`, oasis `#4ADE80`, frankincense `#FBBF24`, fort `#60A5FA`, special `#A78BFA`, text `#F8FAFC`. Final values tuned in `VisualConfig`.
+
+### 13.3 Data Contract
+
+```ts
+export interface GulfTraderLevelConfig {
+  mode: 'quick' | 'classic';
+  rounds: number;            // quick mode only
+  aiPersonalities: ('qasim' | 'mariam' | 'salem')[];
+  startingMoney: number;
+  caravanProfit: number;     // default 200
+  turnTimerSeconds: number;  // 0 = off
+}
+
+export interface PropertyDef {
+  id: string;
+  family: 'pearl' | 'oasis' | 'frankincense' | 'fort';
+  nameAr: string;
+  nameEn: string;
+  price: number;
+  baseFee: number;
+  boardIndex: number;
+}
+
+export type SeatState =
+  | { kind: 'open' }
+  | { kind: 'closed' }
+  | { kind: 'bot'; personality: 'qasim' | 'mariam' | 'salem' }
+  | { kind: 'human'; playerId: string; nickname: string; token: 'camel' | 'dhow' | 'falcon' | 'palm' };
+
+export interface LobbyConfig {
+  mode: 'quick' | 'classic';
+  seats: [SeatState, SeatState, SeatState, SeatState];
+  online: boolean;            // false = local pass-and-play + bots
+  roomCode?: string;          // online only: random 6-char, non-sequential
+  fillOpenSeatsWithBotsAfterRound?: number; // default 2 (host-toggleable)
+}
+```
+
+### 13.4 Testing
+
+- Unit tests for: dice/movement wrap-around, buy/fee/upgrade transactions, family-ownership upgrade gating, bankruptcy auto-sell, sandstorm turn-skip, Majlis card effects, Quick Match net-worth scoring, AI decision sanity (never buys into bankruptcy), lobby seat transitions (open→bot, open→human, disconnect→bot takeover, host migration).
+- E2E smoke test: load `/play/gulf-trader`, start Quick Match from the lobby with 1 human + 3 bots, roll dice, complete one turn, assert zero console errors.
+- Rollout: v1 ships local + bots (lobby fully working offline); online rooms ship in v2 on the platform's planned Colyseus server using the same `LobbyConfig` contract.
+
+---
+
+## 14. Changelog
+
+| Version | Date | Notes |
+|---------|------|-------|
+| 1.0 | 2026-12-08 | Initial GDD for Gulf Trader / تاجر الخليج. |
+| 1.1 | 2026-12-08 | Visual direction changed from Babylon.js 3D diorama to a flat 2D dark-mode board inspired by richup.io (§9.0); content, mechanics, and economy unchanged. Engine, UI, and technical notes updated accordingly. |
+| 1.2 | 2026-12-08 | Added lobby & match setup (§7.8): mixed human/bot seats, invite-code rooms, add-bot-anytime, disconnect bot takeover, host migration. Safety section strengthened (no public matchmaking). LobbyConfig data contract and rollout plan added. |
+| 1.3 | 2026-12-08 | v1 implemented and shipped (local + bots): `GulfTraderLogic.ts` pure rules engine (32 unit tests), `GulfTraderAudio.ts` procedural audio, flat 2D board UI per §9.0, lobby with seat cycling and Quick/Classic toggle, auction, upgrades, Majlis cards, E2E smoke test. Doubles grant an extra roll (max 2). Online rooms deferred to v2 per §13.4 rollout. |
