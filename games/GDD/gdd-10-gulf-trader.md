@@ -4,7 +4,7 @@
 **Arabic Name:** تاجر الخليج  
 **English Name:** Gulf Trader  
 **Icon:** 🐪 (final icon: a brass compass over a desert-trade board)  
-**Version:** 1.7
+**Version:** 1.8
 **Date:** 2026-12-08  
 **Studio:** Aldoolab  
 **Platform:** Sahara Play / صحراء بلاي  
@@ -25,8 +25,8 @@ Four traders set out from the old port with a bag of riyals and a caravan. Trave
 | Field | Value |
 |-------|-------|
 | **Genre** | Family board trading / light strategy |
-| **Play Modes** | Single-player vs 1–3 bots; local pass-and-play (2–4 players); online invite-code rooms (2–4 players, mixed human/bot seats) |
-| **Online Feasible** | Yes — turn-based; invite-only rooms with random codes; empty seats can be bots; no public matchmaking (child safety, §11) |
+| **Play Modes** | Single-player vs 1–3 bots; online private invite or public fixed-action rooms (2–4 players, mixed human/bot seats); read-only spectators |
+| **Online Feasible** | Yes — server-authoritative turn-based rooms; private invite codes or optional public lobby; no chat/free-form interaction (§11) |
 | **Estimated Effort** | Large |
 | **Session Length** | Quick Match 8–12 min; Classic 15–25 min |
 | **Accessibility** | Tap-only play, ≥ 64 px touch targets, large numerals, color-blind-safe family colors (icon + color coding) |
@@ -43,7 +43,7 @@ export const gulfTraderConfig: GameConfig = {
   supportsLocal: true,
   supportsPractice: true,
   supportsDaily: false,
-  supportsOnline: false, // future: invite-only rooms
+  supportsOnline: true, // private invite or public fixed-action rooms + spectators
   gameKey: 'GulfTraderGame',
   disableTextSelection: true, // shared play shell; prevents accidental selection on rapid clicks
   preloadAssets: [],
@@ -215,9 +215,9 @@ Every match — local or online — starts in a shared **lobby screen** with fou
 
 1. Host picks mode (Quick / Classic) and configures the four seats: tap a seat to cycle **Open → Bot → Closed** (closed = fewer than 4 players).
 2. **Local match:** bots play themselves; start anytime with at least 2 active seats.
-3. **Online match:** the host creates a private room with a **random, non-sequential 6-character invite code**. Friends/family enter the code and automatically receive a guest nickname, token, and Open seat. Only the host can configure seats or start.
-4. **Rooms you can join:** the online lobby lists private rooms already joined by this device. It never exposes a public directory of human rooms. A persistent random device key supports room history and reconnection; no account or personal identifier is collected.
-5. **Watch:** spectators with a valid invite can watch a playing private room if the host allows it. The host can disable spectators. Public watching is also available for a server-hosted **bot-only exhibition**. Spectators are read-only, capped at eight, and see a clear "spectator" badge.
+3. **Online match:** the host chooses **Public** or **Private**. Private rooms use a **random, non-sequential 6-character invite code**. Guests automatically receive a fixed guest nickname, token, and Open seat. Only the host can configure seats or start.
+4. **Rooms you can join:** the online lobby lists all public waiting rooms plus private rooms already joined by this device. Public rooms join with one click and no code. A persistent random device key supports room history and reconnection; no account or personal identifier is collected.
+5. **Watch:** spectators with a valid invite can watch a private room if the host allows it. Public rooms may be watched under the same host setting. Public watching is also available for a server-hosted **bot-only exhibition**. Spectators are read-only, capped at eight, and see a clear "spectator" badge.
 6. The match starts when the host taps **Start** with ≥ 2 active seats. New players join only while the room is waiting; otherwise they may watch.
 
 **Mid-game rules:**
@@ -306,9 +306,10 @@ All audio procedural via Web Audio API (no external assets), matching the establ
 
 ## 11. Safety & Compliance
 
-- No free text input, no chat; the only online interaction is **preset emoji/phrase reactions**.
-- **No public matchmaking.** Online play is invite-code rooms only — children are never matched with strangers. Room codes are random and non-sequential, rooms are capacity-capped (4), and every player has instant leave/report.
-- Nicknames are optional, length-capped, and run through the platform word filter; tokens and avatars come from fixed sets.
+- **No chat, custom nicknames, messages, or free-form reactions.** Clients send only validated game actions and invitation codes; no communication channel exists between players.
+- **Private rooms** use random, non-sequential invite codes. **Public rooms** are optional and limited to this fixed-action, server-authoritative game. The server limits clients to 20 messages/second and every player can leave instantly.
+- Server-assigned nicknames (`المضيف`, `ضيف N`) and fixed tokens reveal no identity. A random device key is used only for room history/reconnection; no personal identifier is collected.
+- Four player seats plus at most eight spectators per room. Spectators are read-only and can be disabled by the host.
 - No ads inside gameplay.
 - All state is public — no hidden-information bullying vectors.
 - Friendly elimination framing ("spectator camel"); no mocking audio or visuals.
@@ -382,9 +383,9 @@ export interface LobbyConfig {
 
 - 26 logic unit tests cover: 28-space board integrity, fixed corners at 0/7/14/21, six cards in the 2/1/1/2 side distribution with three cards per deck, dice/movement wrap-around, fixed board fees, buy/fee transactions, full-family house and branch upgrades, bankruptcy auto-sell, Go to Jail movement without Port profit and turn-skip, declined-purchase auctions, Majlis card effects, Quick Match scoring, bot solvency, and lobby seats.
 - E2E smoke test: load `/play/gulf-trader`, start Quick Match with the default 1 human + 1 bot, verify the 28th tile and player panels, verify dice settle after tumbling, complete a purchase or declined-purchase auction, end the turn, and assert zero console errors.
-- Server integration tests create a private host room, join a guest and invited spectator, reject another seat's turn, synchronize a real roll, disconnect/reconnect the guest, verify private catalog isolation, and spectate a public bot exhibition.
-- Multi-browser E2E uses three isolated browser contexts: host creates a room, guest joins by code, host starts, spectator watches the live board, and a roll animates for all three without console errors.
-- Rollout: local + bots and the v1.7 online foundation are implemented. Automatic bot takeover, mid-game human takeover, host migration, accounts, persistent rooms across server restarts, and Redis scaling remain future work.
+- Server integration tests create a private host room, join a guest and invited spectator, reject another seat's turn, synchronize a real roll, disconnect/reconnect the guest, verify private catalog isolation, join a public room without a code, and spectate a public bot exhibition.
+- Multi-browser E2E covers a private host/guest/spectator roll plus a public room appearing to a new browser and joining with one click, without console errors.
+- Rollout: local + bots, private rooms, public fixed-action rooms, and spectators are implemented. Automatic bot takeover, mid-game human takeover, host migration, accounts, persistent rooms across server restarts, and Redis scaling remain future work.
 
 ---
 
@@ -400,3 +401,4 @@ export interface LobbyConfig {
 | 1.5 | 2026-12-08 | Expanded to 28 spaces on an 8×8 grid. Added the standard six-card 2/1/1/2 side distribution (three Opportunity and three Community) and two fixed fee spaces. Renamed upgrades to House/Branch/Souq and added a clear end-of-turn Build panel with costs and insufficient-funds states. Ownership now uses thick player-color borders, owner-token badges, and property chips on player panels. Added 26 focused logic tests. |
 | 1.6 | 2026-12-08 | Reorganized the 16 properties into eight two-property color families: brown/light-blue on the bottom, pink/orange on the right, red/yellow on top, and green/dark-blue on the left. Every side now contains two colors, matching the familiar board-game ladder. Names, prices, fees, and upgrade costs are unchanged; owning either complete two-property family unlocks its buildings. Added logic and palette regression coverage. |
 | 1.7 | 2026-12-08 | Added the Colyseus online foundation: server-authoritative private rooms, six-character invites, guest seat assignment, host-only setup, private per-device room discovery, invited read-only spectators, host spectator toggle, reconnect presence, and a public bot-only exhibition. Added server integration and three-browser E2E coverage. No public human-room directory, chat, accounts, host migration, or automatic mid-game takeover is shipped. |
+| 1.8 | 2026-12-08 | Added optional public rooms: hosts choose Public or Private; public waiting rooms are visible to everyone and join with one click, no invite code. Safety remains fixed server-assigned nicknames/tokens, validated game actions only, no chat or reactions, 20 messages/second, seat/spectator limits, and instant leave. Added code-less integration and browser tests; online mode is now listed in catalogue metadata. |
