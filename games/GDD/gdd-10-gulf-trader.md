@@ -4,7 +4,7 @@
 **Arabic Name:** تاجر الخليج  
 **English Name:** Gulf Trader  
 **Icon:** 🐪 (final icon: a brass compass over a desert-trade board)  
-**Version:** 1.6
+**Version:** 1.7
 **Date:** 2026-12-08  
 **Studio:** Aldoolab  
 **Platform:** Sahara Play / صحراء بلاي  
@@ -214,17 +214,17 @@ Every match — local or online — starts in a shared **lobby screen** with fou
 **Setup flow:**
 
 1. Host picks mode (Quick / Classic) and configures the four seats: tap a seat to cycle **Open → Bot → Closed** (closed = fewer than 4 players).
-2. **Local match:** seats marked Human are played pass-and-play on one device; bots play themselves. Start anytime — at least 2 active seats required.
-3. **Online match:** the room shows a **random 6-character invite code** (non-sequential, per platform safety rules). Friends/family open the game, enter the code, pick a nickname + token, and take an Open seat.
-4. Host can **add a bot to any Open seat at any time**, including after the match has started (the bot takes over that seat from the next turn). This is the "don't wait around" escape hatch: start with open seats, and if nobody joins by round 2, the host taps "fill with bots".
-5. The match starts when the host taps **Start** with ≥ 2 active seats (human or bot). Open seats at start are simply removed (or converted per host choice).
+2. **Local match:** bots play themselves; start anytime with at least 2 active seats.
+3. **Online match:** the host creates a private room with a **random, non-sequential 6-character invite code**. Friends/family enter the code and automatically receive a guest nickname, token, and Open seat. Only the host can configure seats or start.
+4. **Rooms you can join:** the online lobby lists private rooms already joined by this device. It never exposes a public directory of human rooms. A persistent random device key supports room history and reconnection; no account or personal identifier is collected.
+5. **Watch:** spectators with a valid invite can watch a playing private room if the host allows it. The host can disable spectators. Public watching is also available for a server-hosted **bot-only exhibition**. Spectators are read-only, capped at eight, and see a clear "spectator" badge.
+6. The match starts when the host taps **Start** with ≥ 2 active seats. New players join only while the room is waiting; otherwise they may watch.
 
 **Mid-game rules:**
 
-- **Disconnect:** if a remote player drops, their seat is auto-played by a bot (Salem, balanced) after 30 seconds; a "reconnecting…" badge shows on their panel. If they rejoin with the same code within 5 minutes, they resume their seat at the start of their next turn.
-- **Bot → human takeover:** between turns, the host can open a bot seat; a player joining with the code takes it over from the next round. The takeover is announced with a neutral banner ("a new trader joined the caravan").
-- **Host leaves:** host role passes to the longest-present human; if no humans remain, the room closes.
-- **Emotes:** the only interaction between remote players is the platform's preset emoji/phrase reactions — no free text (§11).
+- **Disconnect:** the player's `connected` flag becomes false without changing ownership or turn order. Rejoining with the same device key restores the same seat. An empty private room expires after 10 minutes.
+- **Planned:** automatic bot takeover, bot → human takeover between rounds, and host migration remain future work; they are not claimed as shipped behavior.
+- **Emotes:** if online reactions are added, only preset emoji/phrases are allowed — never free text (§11).
 
 ---
 
@@ -327,17 +327,19 @@ All audio procedural via Web Audio API (no external assets), matching the establ
 
 ### 13.1 Stack
 
-- **Logic:** pure TypeScript in `website/src/lib/games/gulf-trader/GulfTraderLogic.ts` — full game state machine, no rendering imports; fully unit-testable.
+- **Logic:** pure TypeScript in `website/src/lib/games/gulf-trader/GulfTraderLogic.ts` — full game state machine, no rendering imports; fully unit-testable and shared by local and online play.
 - **Presentation:** flat 2D board built with **Svelte 5 + CSS/SVG** (no Babylon.js — a top-down flat board is lighter, sharper, and cheaper on Tier-1 tablets than a 3D scene). All visual values (palette, tile colors, spacing, animation timings) live in a typed `VisualConfig` object — the richup-style look is tuned in one place.
 - **Audio:** `GulfTraderAudio.ts` procedural Web Audio engine.
-- **Wrapper:** `GulfTraderGame.ts` (logic + audio + callbacks), `GulfTrader.svelte` component, `/play/gulf-trader` route branch.
+- **Local wrapper:** `GulfTraderGame.ts` (logic + audio + callbacks), `GulfTrader.svelte` component, `/play/gulf-trader` route branch.
+- **Online wrapper:** `OnlineGulfTraderGame.ts` presents the same actions to the UI, but sends validated intents to Colyseus. `server/GulfTraderRoom.ts` owns authoritative rules and server-driven bots; `server/catalog.ts` controls private discovery; `server/index.ts` provides HTTP health/room/invite endpoints.
+- **Transport:** Colyseus 0.18 over WebSockets. The server broadcasts full `roomState` snapshots plus `gameEvent` events; clients never submit state. Matchmaking HTTP uses `/matchmake/`, sockets use `/colyseus/`, and catalog APIs use `/api/online/`.
 
 ### 13.2 Procedural Assets
 
 - Board: CSS-grid tile loop — rounded rectangles with flat fills and inline emoji icons (port, palm, pearl, fort, dhow, falcon, camel, dice, cards, jail, police).
 - Tokens: colored discs with emoji glyphs; upgrade pips as small building icons on tiles.
 - Cards: Svelte-rendered flat panels, no image files.
-- Palette tokens: backdrop `#171A26`, board well `#1F2433`, pearl `#9A6B4F`, oasis `#38BDF8`, frankincense `#FB923C`, fort `#1E40AF`, cards `#A78BFA`, Port `#EF4444`, Jail `#64748B`, Go to Jail `#2563EB`, Oasis Rest `#22C55E`, text `#F8FAFC`. All values and motion timings are tuned in `VisualConfig`.
+- Palette tokens: backdrop `#171A26`, board well `#1F2433`, Pearl `#9A6B4F`, Harbor `#38BDF8`, Oasis `#EC4899`, Caravan `#FB923C`, Frankincense `#EF4444`, Incense `#FACC15`, Fort `#22C55E`, Sea `#1E40AF`, cards `#A78BFA`, Port `#EF4444`, Jail `#64748B`, Go to Jail `#2563EB`, Oasis Rest `#22C55E`, text `#F8FAFC`. All values and motion timings are tuned in `VisualConfig`.
 
 ### 13.3 Data Contract
 
@@ -380,7 +382,9 @@ export interface LobbyConfig {
 
 - 26 logic unit tests cover: 28-space board integrity, fixed corners at 0/7/14/21, six cards in the 2/1/1/2 side distribution with three cards per deck, dice/movement wrap-around, fixed board fees, buy/fee transactions, full-family house and branch upgrades, bankruptcy auto-sell, Go to Jail movement without Port profit and turn-skip, declined-purchase auctions, Majlis card effects, Quick Match scoring, bot solvency, and lobby seats.
 - E2E smoke test: load `/play/gulf-trader`, start Quick Match with the default 1 human + 1 bot, verify the 28th tile and player panels, verify dice settle after tumbling, complete a purchase or declined-purchase auction, end the turn, and assert zero console errors.
-- Rollout: v1 ships local + bots (lobby fully working offline); online rooms ship in v2 on the platform's planned Colyseus server using the same `LobbyConfig` contract.
+- Server integration tests create a private host room, join a guest and invited spectator, reject another seat's turn, synchronize a real roll, disconnect/reconnect the guest, verify private catalog isolation, and spectate a public bot exhibition.
+- Multi-browser E2E uses three isolated browser contexts: host creates a room, guest joins by code, host starts, spectator watches the live board, and a roll animates for all three without console errors.
+- Rollout: local + bots and the v1.7 online foundation are implemented. Automatic bot takeover, mid-game human takeover, host migration, accounts, persistent rooms across server restarts, and Redis scaling remain future work.
 
 ---
 
@@ -395,3 +399,4 @@ export interface LobbyConfig {
 | 1.4 | 2026-12-08 | Standardized the board: fixed Port/Jail/Go-to-Jail/Oasis corners at 0/6/12/18, property sides reordered cheap-to-expensive, and top-right is always negative. Jail replaces the Sandstorm space; sandstorms remain only as card text. The random Auction space was removed — declining a purchase now auctions that property. Adopted the standard brown/light-blue/orange/dark-blue color ladder. Added 700 ms dice tumble, 220 ms settle, and 120 ms tile-by-tile token hops. Tests updated for all new rules. |
 | 1.5 | 2026-12-08 | Expanded to 28 spaces on an 8×8 grid. Added the standard six-card 2/1/1/2 side distribution (three Opportunity and three Community) and two fixed fee spaces. Renamed upgrades to House/Branch/Souq and added a clear end-of-turn Build panel with costs and insufficient-funds states. Ownership now uses thick player-color borders, owner-token badges, and property chips on player panels. Added 26 focused logic tests. |
 | 1.6 | 2026-12-08 | Reorganized the 16 properties into eight two-property color families: brown/light-blue on the bottom, pink/orange on the right, red/yellow on top, and green/dark-blue on the left. Every side now contains two colors, matching the familiar board-game ladder. Names, prices, fees, and upgrade costs are unchanged; owning either complete two-property family unlocks its buildings. Added logic and palette regression coverage. |
+| 1.7 | 2026-12-08 | Added the Colyseus online foundation: server-authoritative private rooms, six-character invites, guest seat assignment, host-only setup, private per-device room discovery, invited read-only spectators, host spectator toggle, reconnect presence, and a public bot-only exhibition. Added server integration and three-browser E2E coverage. No public human-room directory, chat, accounts, host migration, or automatic mid-game takeover is shipped. |
