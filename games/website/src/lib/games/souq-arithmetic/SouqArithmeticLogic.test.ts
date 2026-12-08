@@ -113,6 +113,9 @@ describe('SouqArithmeticLogic', () => {
 			}
 		}
 
+		expect(cartTotal(logic.getState().cart)).toBe(total);
+		expect(logic.getState().changeGiven).toBe(expectedChange);
+
 		logic.submitTransaction();
 		expect(logic.getState().customersServed).toBe(1);
 		expect(states.some((s) => s.feedback === 'correct')).toBe(true);
