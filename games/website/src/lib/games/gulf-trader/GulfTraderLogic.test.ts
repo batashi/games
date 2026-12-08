@@ -310,13 +310,11 @@ describe('GulfTraderLogic — upgrades', () => {
 		h.logic.startMatch();
 		h.r.roll(4, 3); // 0 -> 7 jail (just visiting), reaching awaitEndTurn
 		h.logic.rollDice();
-		grantProperty(h, 0, 'pearl-bank');
-		grantProperty(h, 0, 'divers-rest');
 		grantProperty(h, 0, 'captains-berth');
-		expect(h.logic.canUpgrade(0, 'oyster-dock')).toBe(false); // family incomplete
+		expect(h.logic.canUpgrade(0, 'oyster-dock')).toBe(false); // second family property missing
 		grantProperty(h, 0, 'oyster-dock');
 
-		expect(h.logic.ownsFamily(0, 'pearl')).toBe(true);
+		expect(h.logic.ownsFamily(0, 'harbor')).toBe(true);
 		expect(h.logic.canUpgrade(0, 'oyster-dock')).toBe(true);
 		expect(h.logic.canUpgrade(0, 'palm-grove')).toBe(false); // not owned
 		expect(h.logic.canUpgrade(1, 'oyster-dock')).toBe(false); // not the owner
@@ -528,6 +526,17 @@ describe('GulfTraderLogic — board data integrity', () => {
 			BOARD.slice(start + 1, end).filter((s) => s.kind === 'card').length
 		);
 		expect(sideCardCounts).toEqual([2, 1, 1, 2]);
+		const sideFamilyCounts = [[0, 7], [7, 14], [14, 21], [21, 28]].map(([start, end]) =>
+			new Set(
+				BOARD.slice(start + 1, end)
+					.filter((s) => s.kind === 'property')
+					.map((s) => PROPERTY_BY_ID[s.propertyId!].family)
+			).size
+		);
+		expect(sideFamilyCounts).toEqual([2, 2, 2, 2]);
+		for (const family of new Set(PROPERTIES.map((p) => p.family))) {
+			expect(PROPERTIES.filter((p) => p.family === family)).toHaveLength(2);
+		}
 		expect(BOARD.filter((s) => s.kind === 'fee').map((s) => s.index)).toEqual([10, 19]);
 		expect(BOARD.filter((s) => s.kind === 'property')).toHaveLength(16);
 		for (const p of PROPERTIES) {

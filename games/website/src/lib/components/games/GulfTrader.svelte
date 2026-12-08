@@ -103,7 +103,7 @@
 	function tileForeground(space: any): string {
 		if (space.kind === 'property') {
 			const fam = PROPERTY_BY_ID[space.propertyId].family;
-			return fam === 'pearl' || fam === 'fort' ? C.tileText : '#171A26';
+			return ['pearl', 'frankincense', 'sea'].includes(fam) ? C.tileText : '#171A26';
 		}
 		return ['port', 'jail', 'goToJail', 'fee'].includes(space.kind) ? C.tileText : '#171A26';
 	}
@@ -118,7 +118,10 @@
 			case 'fee': return '🧾';
 			default: {
 				const fam = PROPERTY_BY_ID[space.propertyId].family;
-				return { pearl: '🦪', oasis: '🌴', frankincense: '🪵', fort: '🏰' }[fam];
+				return {
+					pearl: '🦪', harbor: '⛵', oasis: '🌴', caravan: '🐪',
+					frankincense: '🪵', incense: '💨', fort: '🏰', sea: '⚓'
+				}[fam];
 			}
 		}
 	}
@@ -452,7 +455,7 @@
 												data-action="upgrade"
 												data-property={option.id}
 												class="px-2.5 py-1.5 rounded-lg font-bold text-[10px] disabled:opacity-40"
-												style="background: {C.frankincense}; color: #171A26;"
+												style="background: {C.gold}; color: #171A26;"
 												disabled={current.money < option.upgrade.cost}
 												title={current.money < option.upgrade.cost ? 'الرصيد غير كافٍ' : `ابنِ ${option.upgrade.nameAr}`}
 												onclick={() => game.upgradeProperty(option.id)}

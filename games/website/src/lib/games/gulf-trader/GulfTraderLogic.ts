@@ -1,11 +1,19 @@
 /**
- * GulfTraderLogic — pure game rules for Gulf Trader / تاجر الخليج (GDD-10 v1.5).
+ * GulfTraderLogic — pure game rules for Gulf Trader / تاجر الخليج (GDD-10 v1.6).
  * No rendering imports, no timers — fully synchronous and unit-testable.
  * Board, economy, cards, upgrades, bankruptcy, quick/classic modes,
  * lobby seats (human / bot / open) and bot personalities per GDD.
  */
 
-export type Family = 'pearl' | 'oasis' | 'frankincense' | 'fort';
+export type Family =
+	| 'pearl'
+	| 'harbor'
+	| 'oasis'
+	| 'caravan'
+	| 'frankincense'
+	| 'incense'
+	| 'fort'
+	| 'sea';
 export type SpaceKind = 'port' | 'property' | 'card' | 'jail' | 'goToJail' | 'oasisRest' | 'fee';
 export type DeckKind = 'opportunity' | 'community';
 export type BotPersonality = 'qasim' | 'mariam' | 'salem';
@@ -44,26 +52,26 @@ export interface BoardSpace {
 }
 
 const PROPS: Array<[string, Family, string, string, number, number, number]> = [
-	// Pearl Diving (الغوص) — bottom side, cheapest family.
+	// Bottom side: brown Pearl Diving + light-blue Harbor.
 	['pearl-bank', 'pearl', 'مصرف اللؤلؤ', 'Pearl Bank', 60, 6, 1],
 	['divers-rest', 'pearl', 'راحة الغواص', "Diver's Rest", 70, 7, 2],
-	['oyster-dock', 'pearl', 'رصيف المحار', 'Oyster Dock', 85, 9, 4],
-	['captains-berth', 'pearl', 'مرسى النوخذة', "Captain's Berth", 100, 12, 6],
-	// Oasis & Dates (الواحة) — right side.
+	['oyster-dock', 'harbor', 'رصيف المحار', 'Oyster Dock', 85, 9, 4],
+	['captains-berth', 'harbor', 'مرسى النوخذة', "Captain's Berth", 100, 12, 6],
+	// Right side: pink Oasis & Dates + orange Caravan.
 	['palm-grove', 'oasis', 'بستان النخيل', 'Palm Grove', 100, 10, 8],
 	['date-press', 'oasis', 'معصرة التمر', 'Date Press', 115, 12, 9],
-	['well-house', 'oasis', 'بيت البئر', 'Well House', 130, 14, 12],
-	['caravanserai', 'oasis', 'خان القوافل', 'Caravanserai', 140, 16, 13],
-	// Frankincense Trade (اللبان) — top side.
+	['well-house', 'caravan', 'بيت البئر', 'Well House', 130, 14, 12],
+	['caravanserai', 'caravan', 'خان القوافل', 'Caravanserai', 140, 16, 13],
+	// Top side: red Frankincense + yellow Incense Road.
 	['resin-field', 'frankincense', 'حقل اللبان', 'Resin Field', 140, 14, 15],
 	['drying-yard', 'frankincense', 'ساحة التجفيف', 'Drying Yard', 150, 15, 16],
-	['packers-stall', 'frankincense', 'بسطة التعبئة', "Packer's Stall", 165, 17, 18],
-	['incense-road', 'frankincense', 'طريق البخور', 'Incense Road', 180, 20, 20],
-	// Fort & Sea (القلعة) — left side, most expensive family.
+	['packers-stall', 'incense', 'بسطة التعبئة', "Packer's Stall", 165, 17, 18],
+	['incense-road', 'incense', 'طريق البخور', 'Incense Road', 180, 20, 20],
+	// Left side: green Fort + dark-blue Sea.
 	['watchtower', 'fort', 'برج المراقبة', 'Watchtower', 180, 20, 22],
 	['fort-gate', 'fort', 'بوابة القلعة', 'Fort Gate', 200, 23, 24],
-	['harbor-chain', 'fort', 'سلسلة الميناء', 'Harbor Chain', 220, 26, 26],
-	['governors-quay', 'fort', 'رصيف الحاكم', "Governor's Quay", 240, 30, 27]
+	['harbor-chain', 'sea', 'سلسلة الميناء', 'Harbor Chain', 220, 26, 26],
+	['governors-quay', 'sea', 'رصيف الحاكم', "Governor's Quay", 240, 30, 27]
 ];
 
 export const PROPERTIES: PropertyDef[] = PROPS.map(

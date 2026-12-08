@@ -10,11 +10,15 @@ export const GT_VISUAL = {
 		tileDefault: '#2A3044',
 		tileText: '#F8FAFC',
 		tileMuted: '#9AA3B8',
-		// Standard cheap → expensive property ladder: brown, light blue, orange, dark blue.
+		// Standard eight-color ladder: two property families per side.
 		pearl: '#9A6B4F',
-		oasis: '#38BDF8',
-		frankincense: '#FB923C',
-		fort: '#1E40AF',
+		harbor: '#38BDF8',
+		oasis: '#EC4899',
+		caravan: '#FB923C',
+		frankincense: '#EF4444',
+		incense: '#FACC15',
+		fort: '#22C55E',
+		sea: '#1E40AF',
 		// Fixed corners, card tiles, and board fees.
 		port: '#EF4444',
 		card: '#A78BFA',
