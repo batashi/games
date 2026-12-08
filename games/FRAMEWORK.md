@@ -1499,7 +1499,7 @@ These modes deliver the highest value with the lowest implementation and moderat
 
 | Mode | Verdict | Reason |
 |------|---------|--------|
-| **Open public matchmaking** | ⚠️ Defer | Difficult to keep child-safe without dedicated moderation |
+| **Open public matchmaking** | ⚠️ Restricted exception | Allowed only for server-authoritative fixed-action games with fixed identities, no chat/reactions, rate/capacity limits, and instant leave (currently Gulf Trader); defer for social games |
 | **Free text chat** | ❌ Avoid | Violates the child-safe communication policy |
 | **Voice chat** | ❌ Avoid | High moderation and safety burden |
 | **Battle royale / large lobbies** | ❌ Avoid | Too complex and inappropriate for ages 7–12 |

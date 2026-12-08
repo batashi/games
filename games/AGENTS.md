@@ -196,7 +196,7 @@ Future improvements remain as proposed in `FRAMEWORK.md`:
 These are non-negotiable project rules carried through all documents:
 
 - **No free text chat.** Online play may only use preset emoji/phrase reactions.
-- **Invite-only rooms** with random, non-sequential codes; capacity limits; instant leave/report.
+- **Room safety:** private rooms use random, non-sequential invite codes. Public rooms are allowed only for server-authoritative, fixed-action games with fixed nicknames/tokens, no chat or free-form interaction, capacity/rate limits, and instant leave.
 - **Minimal data collection:** nickname (optional), avatar choice, scores. No personal identifiers for under-13 users without guardian consent.
 - **Compliance:** GCC data-protection regulations and COPPA/GDPR-K if serving outside the GCC.
 - **Client-side protections:** validate and sanitize all inputs; serve over HTTPS only; use a Content Security Policy.

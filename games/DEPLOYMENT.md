@@ -262,7 +262,7 @@ https://games.aldoolab.com
 
 ### 7.3 Online Server (Gulf Trader)
 
-The browser uses the same public origin in production. Nginx proxies `/api/online/`, `/matchmake/`, and `/colyseus/` to Colyseus + Express on `127.0.0.1:2567`. Private human rooms are never publicly listed; the public Watch listing contains bot-only exhibitions and rooms already joined by the current device.
+The browser uses the same public origin in production. Nginx proxies `/api/online/`, `/matchmake/`, and `/colyseus/` to Colyseus + Express on `127.0.0.1:2567`. Private human rooms are never publicly listed. Rooms explicitly created as public appear in the open-game list with fixed nicknames and server-validated actions only; the public Watch listing also contains bot-only exhibitions and rooms already joined by the current device.
 
 1. Install dependencies and run all gates. `npm run e2e` automatically starts both the online server and the production preview.
 2. Install the service and enable it:
