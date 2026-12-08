@@ -247,7 +247,7 @@ test.describe('game smoke tests', () => {
 
 		// The board and player panels should appear.
 		await expect(page.locator('[data-tile="0"]')).toBeVisible();
-		await expect(page.locator('[data-tile="23"]')).toBeVisible();
+		await expect(page.locator('[data-tile="27"]')).toBeVisible();
 		await expect(page.locator('[data-testid="player-panels"]')).toBeVisible();
 
 		// Dice tumble before revealing the result; then buy or decline the property.
@@ -259,9 +259,12 @@ test.describe('game smoke tests', () => {
 		if (await card.isVisible().catch(() => false)) await card.click();
 		const buy = page.locator('[data-action="buy"]');
 		const skip = page.locator('[data-action="skip"]');
+		let purchased = false;
 		if (await buy.isVisible().catch(() => false)) {
-			if (await buy.isEnabled().catch(() => false)) await buy.click();
-			else await skip.click();
+			if (await buy.isEnabled().catch(() => false)) {
+				await buy.click();
+				purchased = true;
+			} else await skip.click();
 		}
 		// Declining starts an auction: pass human bids and let the bot respond.
 		const endTurn = page.locator('[data-action="end-turn"]');
@@ -271,6 +274,11 @@ test.describe('game smoke tests', () => {
 			await page.waitForTimeout(1000);
 		}
 		if (await endTurn.isVisible().catch(() => false)) await endTurn.click();
+
+		if (purchased) {
+			await expect(page.locator('[data-testid="owner-badge"]').first()).toBeVisible();
+			await expect(page.locator('[data-owner-chip]').first()).toBeVisible();
+		}
 
 		// Let the bot take its turn.
 		await page.waitForTimeout(4000);

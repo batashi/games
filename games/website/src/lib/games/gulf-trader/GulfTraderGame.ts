@@ -164,6 +164,7 @@ export class GulfTraderGame {
 				this.audio.playSfx('purchase');
 				break;
 			case 'feePaid':
+			case 'boardFee':
 				this.audio.playSfx('fee');
 				break;
 			case 'upgrade':

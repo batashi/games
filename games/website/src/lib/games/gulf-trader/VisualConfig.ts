@@ -15,12 +15,13 @@ export const GT_VISUAL = {
 		oasis: '#38BDF8',
 		frankincense: '#FB923C',
 		fort: '#1E40AF',
-		// Fixed corners and card tiles.
+		// Fixed corners, card tiles, and board fees.
 		port: '#EF4444',
 		card: '#A78BFA',
 		jail: '#64748B',
 		goToJail: '#2563EB',
 		oasisRest: '#22C55E',
+		fee: '#F87171',
 		// UI accents
 		gold: '#FFD166',
 		danger: '#EF4444',
@@ -41,7 +42,7 @@ export const GT_VISUAL = {
 		tokenHopMs: 120, // per-space token hop
 		popMs: 180 // card/popup spring
 	},
-	upgradeIcons: ['', '🏕️', '🏪', '🏰'] as const // tier 1..3: stall, shop, souq
+	upgradeIcons: ['', '🏠', '🏪', '🏰'] as const // tier 1..3: house, branch, souq
 } as const;
 
 export type GulfTraderVisual = typeof GT_VISUAL;

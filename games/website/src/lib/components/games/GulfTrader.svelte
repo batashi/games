@@ -79,12 +79,12 @@
 	}
 
 	// ------------------------------------------------------------------ layout
-	// 24 spaces around the edge of a 7x7 grid (GDD §9.0 flat top-down board).
+	// 28 spaces around the edge of an 8x8 grid (GDD §9.0 flat top-down board).
 	function tilePos(i: number): { row: number; col: number } {
-		if (i <= 6) return { row: 7, col: i + 1 };
-		if (i <= 12) return { row: 7 - (i - 6), col: 7 };
-		if (i <= 18) return { row: 1, col: 7 - (i - 12) };
-		return { row: i - 17, col: 1 };
+		if (i <= 7) return { row: 8, col: i + 1 };
+		if (i <= 14) return { row: 8 - (i - 7), col: 8 };
+		if (i <= 21) return { row: 1, col: 8 - (i - 14) };
+		return { row: i - 20, col: 1 };
 	}
 
 	const tileStyles = BOARD.map((space, i) => {
@@ -105,7 +105,7 @@
 			const fam = PROPERTY_BY_ID[space.propertyId].family;
 			return fam === 'pearl' || fam === 'fort' ? C.tileText : '#171A26';
 		}
-		return ['port', 'jail', 'goToJail'].includes(space.kind) ? C.tileText : '#171A26';
+		return ['port', 'jail', 'goToJail', 'fee'].includes(space.kind) ? C.tileText : '#171A26';
 	}
 
 	function tileIcon(space: any): string {
@@ -115,6 +115,7 @@
 			case 'jail': return '🔒';
 			case 'goToJail': return '🚓';
 			case 'oasisRest': return '🌴';
+			case 'fee': return '🧾';
 			default: {
 				const fam = PROPERTY_BY_ID[space.propertyId].family;
 				return { pearl: '🦪', oasis: '🌴', frankincense: '🪵', fort: '🏰' }[fam];
@@ -153,18 +154,22 @@
 		return V.players[seat] ?? '#fff';
 	}
 
-	// Upgrade candidates for the current human player (mirrors logic.canUpgrade).
-	const upgradeCandidates = $derived(() => {
+	// Full-family properties offered in the end-of-turn building panel.
+	const buildOptions = $derived(() => {
 		if (!gs || phase !== 'awaitEndTurn' || !current || current.isBot) return [];
-		const owned = current.properties;
-		return owned.filter((id: string) => {
-			const prop = PROPERTY_BY_ID[id];
-			const tier = current.upgrades[id] ?? 0;
-			if (tier >= 3) return false;
-			const familyProps = PROPERTIES.filter((p: any) => p.family === prop.family);
-			const fullFamily = familyProps.every((p: any) => gs.owners[p.id] === current.seat);
-			return fullFamily && current.money >= UPGRADE_TIERS[tier].cost;
-		});
+		return current.properties
+			.filter((id: string) => {
+				const prop = PROPERTY_BY_ID[id];
+				const tier = current.upgrades[id] ?? 0;
+				if (tier >= 3) return false;
+				return PROPERTIES.filter((p: any) => p.family === prop.family).every(
+					(p: any) => gs.owners[p.id] === current.seat
+				);
+			})
+			.map((id: string) => {
+				const tier = current.upgrades[id] ?? 0;
+				return { id, tier, upgrade: UPGRADE_TIERS[tier] };
+			});
 	});
 
 	// Auction helpers
@@ -318,12 +323,12 @@
 		<div class="flex-1 min-h-0 flex items-center justify-center p-2">
 			<div
 				class="grid gap-1 w-full max-w-[min(96vw,78vh)] aspect-square rounded-2xl p-1.5"
-				style="background: {C.boardWell}; grid-template-rows: repeat(7, 1fr); grid-template-columns: repeat(7, 1fr);"
+				style="background: {C.boardWell}; grid-template-rows: repeat(8, 1fr); grid-template-columns: repeat(8, 1fr);"
 			>
 				<!-- Center stage -->
 				<div
 					class="relative rounded-xl flex flex-col items-center justify-center gap-1 p-2 overflow-hidden"
-					style="grid-row: 2 / 7; grid-column: 2 / 7; background: {C.panel};"
+					style="grid-row: 2 / 8; grid-column: 2 / 8; background: {C.panel};"
 				>
 					{#if phase === 'over'}
 						<!-- Result card -->
@@ -437,19 +442,25 @@
 								{/if}
 							</div>
 						{:else if phase === 'awaitEndTurn' && isHumanTurn}
-							{#if upgradeCandidates().length > 0}
-								<div class="flex flex-wrap gap-1 justify-center">
-									{#each upgradeCandidates() as id}
-										<button
-											type="button"
-											data-action="upgrade"
-											class="px-2.5 py-1 rounded-lg font-bold text-[11px]"
-											style="background: {C.frankincense}; color: #171A26;"
-											onclick={() => game.upgradeProperty(id)}
-										>
-											⬆️ {PROPERTY_BY_ID[id].nameAr} ({UPGRADE_TIERS[(current.upgrades[id] ?? 0)].cost})
-										</button>
-									{/each}
+							{#if buildOptions().length > 0}
+								<div class="w-full rounded-lg p-1.5" data-testid="build-panel" style="background: {C.boardWell};">
+									<div class="text-[10px] font-bold mb-1" style="color: {C.gold};">🏗️ البناء — عائلة مكتملة</div>
+									<div class="flex flex-wrap gap-1 justify-center">
+										{#each buildOptions() as option}
+											<button
+												type="button"
+												data-action="upgrade"
+												data-property={option.id}
+												class="px-2.5 py-1.5 rounded-lg font-bold text-[10px] disabled:opacity-40"
+												style="background: {C.frankincense}; color: #171A26;"
+												disabled={current.money < option.upgrade.cost}
+												title={current.money < option.upgrade.cost ? 'الرصيد غير كافٍ' : `ابنِ ${option.upgrade.nameAr}`}
+												onclick={() => game.upgradeProperty(option.id)}
+											>
+												{V.upgradeIcons[option.tier + 1]} {option.upgrade.nameAr} · {PROPERTY_BY_ID[option.id].nameAr} ({option.upgrade.cost})
+											</button>
+										{/each}
+									</div>
 								</div>
 							{/if}
 							<button
@@ -490,11 +501,13 @@
 				<!-- Tiles -->
 				{#each BOARD as space, i}
 					{@const owner = space.kind === 'property' ? ownerOf(space.propertyId) : undefined}
+					{@const ownerPlayer = owner !== undefined ? players.find((p: any) => p.seat === owner) : null}
 					{@const tier = space.kind === 'property' ? upgradeTier(space.propertyId) : 0}
 					<div
 						data-tile={i}
+						data-owner={owner}
 						class="relative rounded-md flex flex-col items-center justify-center overflow-hidden"
-						style="{tileStyles[i]} background: {tileColor(space)}; {owner !== undefined ? `box-shadow: inset 0 0 0 3px ${playerColor(owner)};` : ''}"
+						style="{tileStyles[i]} background: {tileColor(space)}; {owner !== undefined ? `box-shadow: inset 0 0 0 4px ${playerColor(owner)};` : ''}"
 					>
 						<span class="text-[clamp(10px,1.8vh,18px)] leading-none">{tileIcon(space)}</span>
 						<span class="text-[clamp(5px,0.9vh,9px)] font-bold leading-tight text-center px-0.5 truncate w-full" style="color: {tileForeground(space)};">
@@ -504,9 +517,19 @@
 							<span class="text-[clamp(5px,0.9vh,9px)] font-bold leading-none" style="color: {tileForeground(space)};">
 								{PROPERTY_BY_ID[space.propertyId].price}
 							</span>
+						{:else if space.kind === 'fee'}
+							<span class="text-[clamp(5px,0.9vh,9px)] font-bold leading-none" style="color: {tileForeground(space)};">−{space.feeAmount}</span>
+						{/if}
+						{#if ownerPlayer}
+							<span
+								class="absolute top-0 right-0 w-[clamp(13px,2.1vh,21px)] h-[clamp(13px,2.1vh,21px)] rounded-bl-md border-b-2 border-l-2 flex items-center justify-center text-[clamp(7px,1.2vh,12px)]"
+								style="background: {playerColor(owner)}; border-color: #171A26;"
+								title={`مملوك لـ ${ownerPlayer.nickname}`}
+								data-testid="owner-badge"
+							>{V.tokens[ownerPlayer.token]}</span>
 						{/if}
 						{#if tier > 0}
-							<span class="absolute top-0 left-0 text-[clamp(6px,1vh,10px)] leading-none">{V.upgradeIcons[tier]}</span>
+							<span class="absolute top-0 left-0 text-[clamp(8px,1.3vh,13px)] leading-none">{V.upgradeIcons[tier]}</span>
 						{/if}
 						<!-- Tokens -->
 						<div class="absolute bottom-0 right-0 flex">
@@ -534,6 +557,18 @@
 					<div class="leading-tight">
 						<div class="text-xs font-bold" style="color: {C.tileText};">{p.nickname} {p.isBot ? '🤖' : ''}</div>
 						<div class="text-[11px] font-bold" style="color: {C.gold};">{p.money} ريال · {p.properties.length} 🏠</div>
+						{#if p.properties.length > 0}
+							<div class="flex gap-1 mt-1 max-w-36 flex-wrap" aria-label={`عقارات ${p.nickname}`}>
+								{#each p.properties as id}
+									<span
+										class="w-4 h-4 rounded-sm flex items-center justify-center text-[9px]"
+										style="background: {C[PROPERTY_BY_ID[id].family]};"
+										title={PROPERTY_BY_ID[id].nameAr}
+										data-owner-chip={id}
+									>{p.upgrades[id] > 0 ? V.upgradeIcons[p.upgrades[id]] : ''}</span>
+								{/each}
+							</div>
+						{/if}
 					</div>
 					{#if p.skipTurns > 0}<span title="في السجن">🔒</span>{/if}
 					{#if p.eliminated}<span title="أفلس">💸</span>{/if}
