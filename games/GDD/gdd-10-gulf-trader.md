@@ -4,7 +4,7 @@
 **Arabic Name:** تاجر الخليج  
 **English Name:** Gulf Trader  
 **Icon:** 🐪 (final icon: a brass compass over a desert-trade board)  
-**Version:** 1.5
+**Version:** 1.6
 **Date:** 2026-12-08  
 **Studio:** Aldoolab  
 **Platform:** Sahara Play / صحراء بلاي  
@@ -132,14 +132,18 @@ There is no random auction space. Declining an unowned property immediately open
 
 ### 7.2 Property Families & Prices
 
-Four families of four properties each. Owning a **full family** unlocks upgrades.
+Eight color families of **two properties each**, with two different families on every side. Owning both properties in a color family unlocks upgrades. Names, prices, and fees remain unchanged.
 
-| Family | Properties | Buy price | Base fee |
-|---|---|---|---|
-| 🟤 **Pearl Diving** (الغوص) | Pearl Bank, Diver's Rest, Oyster Dock, Captain's Berth | 60–100 | 6–12 |
-| 🩵 **Oasis & Dates** (الواحة) | Palm Grove, Date Press, Well House, Caravanserai | 100–140 | 10–16 |
-| 🟠 **Frankincense Trade** (اللبان) | Resin Field, Drying Yard, Packer's Stall, Incense Road | 140–180 | 14–20 |
-| 🔵 **Fort & Sea** (القلعة) | Watchtower, Fort Gate, Harbor Chain, Governor's Quay | 180–240 | 20–30 |
+| Side | Family | Properties | Buy price | Base fee |
+|---|---|---|---|---|
+| Bottom | 🟤 **Pearl Diving** (الغوص) | Pearl Bank, Diver's Rest | 60–70 | 6–7 |
+| Bottom | 🩵 **Harbor** (المرسى) | Oyster Dock, Captain's Berth | 85–100 | 9–12 |
+| Right | 🩷 **Oasis & Dates** (الواحة) | Palm Grove, Date Press | 100–115 | 10–12 |
+| Right | 🟠 **Caravan Rest** (استراحة القوافل) | Well House, Caravanserai | 130–140 | 14–16 |
+| Top | 🔴 **Frankincense Trade** (اللبان) | Resin Field, Drying Yard | 140–150 | 14–15 |
+| Top | 🟡 **Incense Road** (طريق البخور) | Packer's Stall, Incense Road | 165–180 | 17–20 |
+| Left | 🟢 **Fort Town** (بلدة القلعة) | Watchtower, Fort Gate | 180–200 | 20–23 |
+| Left | 🔵 **Sea Trade** (التجارة البحرية) | Harbor Chain, Governor's Quay | 220–240 | 26–30 |
 
 ### 7.3 Upgrades
 
@@ -247,7 +251,7 @@ The presentation follows the visual language popularized by [richup.io](https://
 
 - **Backdrop:** deep charcoal-navy page background; the board floats centered on it with a soft drop shadow.
 - **Board:** an 8×8 grid forms a 28-space square loop of flat **rounded-rectangle tiles**, viewed straight from above. No 3D perspective, no textures, no gradients on tiles — flat color fills only.
-- **Tile coding:** colors follow the familiar cheap-to-expensive property ladder: Pearl = brown `#9A6B4F`, Oasis = light blue `#38BDF8`, Frankincense = orange `#FB923C`, Fort & Sea = dark blue `#1E40AF`. Port is red, Jail grey, Go to Jail police blue, Oasis Rest green, Majlis cards purple, and fee tiles coral. Icons duplicate the color coding, and dark tiles use white text for contrast.
+- **Tile coding:** every side contains two color families. Bottom = brown Pearl `#9A6B4F` + light-blue Harbor `#38BDF8`; right = pink Oasis `#EC4899` + orange Caravan `#FB923C`; top = red Frankincense `#EF4444` + yellow Incense `#FACC15`; left = green Fort `#22C55E` + dark-blue Sea `#1E40AF`. Port is red, Jail grey, Go to Jail police blue, Oasis Rest green, Majlis cards purple, and fee tiles coral. Icons duplicate the color coding, and dark tiles use white text for contrast.
 - **Ownership:** owned tiles have a thick player-color inset border plus a corner badge containing the owner's token. Each player panel also shows a family-colored chip for every owned property, with the building icon after an upgrade. Ownership never relies on the border alone.
 - **Center stage:** the middle of the board is open space. It holds the **big dice** (large rounded white cubes, tumbling animation on roll) and doubles as the popup stage for Majlis cards, purchase dialogs, build controls, and auction panels — events appear in the center, not at screen edges.
 - **Tokens:** simple flat colored discs with a white animal glyph (camel, dhow, falcon, palm) — readable at a glance, no 3D models.
@@ -349,7 +353,7 @@ export interface GulfTraderLevelConfig {
 
 export interface PropertyDef {
   id: string;
-  family: 'pearl' | 'oasis' | 'frankincense' | 'fort';
+  family: 'pearl' | 'harbor' | 'oasis' | 'caravan' | 'frankincense' | 'incense' | 'fort' | 'sea';
   nameAr: string;
   nameEn: string;
   price: number;
@@ -390,3 +394,4 @@ export interface LobbyConfig {
 | 1.3 | 2026-12-08 | v1 implemented and shipped (local + bots): `GulfTraderLogic.ts` pure rules engine (25 logic unit tests plus 7 audio tests), `GulfTraderAudio.ts` procedural audio, flat 2D board UI per §9.0, lobby with seat cycling and Quick/Classic toggle, auction, upgrades, Majlis cards, E2E smoke test. Doubles grant an extra roll (max 2). Online rooms deferred to v2 per §13.4 rollout. |
 | 1.4 | 2026-12-08 | Standardized the board: fixed Port/Jail/Go-to-Jail/Oasis corners at 0/6/12/18, property sides reordered cheap-to-expensive, and top-right is always negative. Jail replaces the Sandstorm space; sandstorms remain only as card text. The random Auction space was removed — declining a purchase now auctions that property. Adopted the standard brown/light-blue/orange/dark-blue color ladder. Added 700 ms dice tumble, 220 ms settle, and 120 ms tile-by-tile token hops. Tests updated for all new rules. |
 | 1.5 | 2026-12-08 | Expanded to 28 spaces on an 8×8 grid. Added the standard six-card 2/1/1/2 side distribution (three Opportunity and three Community) and two fixed fee spaces. Renamed upgrades to House/Branch/Souq and added a clear end-of-turn Build panel with costs and insufficient-funds states. Ownership now uses thick player-color borders, owner-token badges, and property chips on player panels. Added 26 focused logic tests. |
+| 1.6 | 2026-12-08 | Reorganized the 16 properties into eight two-property color families: brown/light-blue on the bottom, pink/orange on the right, red/yellow on top, and green/dark-blue on the left. Every side now contains two colors, matching the familiar board-game ladder. Names, prices, fees, and upgrade costs are unchanged; owning either complete two-property family unlocks its buildings. Added logic and palette regression coverage. |
