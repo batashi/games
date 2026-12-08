@@ -144,6 +144,7 @@ Key fields for each game entry:
 | `status` | `ready`, `beta`, or `coming-soon` |
 | `subject` | Optional: `games` (default) or `math` — used to group catalogue entries by subject |
 | `supportedPlatforms` | `desktop`, `tablet`, `mobile` — surfaced in the website as device badges, a catalogue filter, and a detail-page section |
+| `disableTextSelection` | Optional boolean (default `false`); `true` disables text selection throughout the shared play shell for click/tap-heavy games |
 | `heroImage` / `thumbnail` / `video` | Asset paths |
 | `howToPlayAr` / `howToPlayEn` | Step-by-step instructions |
 | `culturalNoteAr` / `culturalNoteEn` | Cultural context paragraph |

@@ -220,6 +220,7 @@ Each game object contains:
 | `status` | string | `ready`, `beta`, `coming-soon`. |
 | `subject` | string | Optional: `games` (default) or `math`. Used to group catalogue entries by subject. |
 | `supportedPlatforms` | string[] | `desktop`, `tablet`, `mobile`. |
+| `disableTextSelection` | boolean | Optional; default `false`. When `true`, the shared play shell applies `select-none` to prevent accidental text selection during repeated clicks/taps. |
 | `heroImage` / `thumbnail` / `video` | string | Paths to media assets. |
 | `howToPlayAr` / `howToPlayEn` | string[] | Step-by-step instructions. |
 | `culturalNoteAr` / `culturalNoteEn` | string | Cultural education paragraph. |

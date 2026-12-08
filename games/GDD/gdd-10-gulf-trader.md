@@ -45,6 +45,7 @@ export const gulfTraderConfig: GameConfig = {
   supportsDaily: false,
   supportsOnline: false, // future: invite-only rooms
   gameKey: 'GulfTraderGame',
+  disableTextSelection: true, // shared play shell; prevents accidental selection on rapid clicks
   preloadAssets: [],
 };
 ```
