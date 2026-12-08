@@ -1,12 +1,12 @@
 /**
- * GulfTraderLogic — pure game rules for Gulf Trader / تاجر الخليج (GDD-10 v1.2).
+ * GulfTraderLogic — pure game rules for Gulf Trader / تاجر الخليج (GDD-10 v1.4).
  * No rendering imports, no timers — fully synchronous and unit-testable.
  * Board, economy, cards, upgrades, bankruptcy, quick/classic modes,
  * lobby seats (human / bot / open) and bot personalities per GDD.
  */
 
 export type Family = 'pearl' | 'oasis' | 'frankincense' | 'fort';
-export type SpaceKind = 'port' | 'property' | 'card' | 'sandstorm' | 'oasisRest' | 'auction';
+export type SpaceKind = 'port' | 'property' | 'card' | 'jail' | 'goToJail' | 'oasisRest';
 export type DeckKind = 'opportunity' | 'community';
 export type BotPersonality = 'qasim' | 'mariam' | 'salem';
 export type TokenKind = 'camel' | 'dhow' | 'falcon' | 'palm';
@@ -43,26 +43,26 @@ export interface BoardSpace {
 }
 
 const PROPS: Array<[string, Family, string, string, number, number, number]> = [
-	// Pearl Diving (الغوص)
+	// Pearl Diving (الغوص) — bottom side, cheapest family.
 	['pearl-bank', 'pearl', 'مصرف اللؤلؤ', 'Pearl Bank', 60, 6, 1],
 	['divers-rest', 'pearl', 'راحة الغواص', "Diver's Rest", 70, 7, 2],
 	['oyster-dock', 'pearl', 'رصيف المحار', 'Oyster Dock', 85, 9, 3],
 	['captains-berth', 'pearl', 'مرسى النوخذة', "Captain's Berth", 100, 12, 4],
-	// Oasis & Dates (الواحة)
-	['palm-grove', 'oasis', 'بستان النخيل', 'Palm Grove', 100, 10, 6],
-	['date-press', 'oasis', 'معصرة التمر', 'Date Press', 115, 12, 7],
-	['well-house', 'oasis', 'بيت البئر', 'Well House', 130, 14, 8],
-	['caravanserai', 'oasis', 'خان القوافل', 'Caravanserai', 140, 16, 9],
-	// Frankincense Trade (اللبان)
-	['resin-field', 'frankincense', 'حقل اللبان', 'Resin Field', 140, 14, 11],
-	['drying-yard', 'frankincense', 'ساحة التجفيف', 'Drying Yard', 150, 15, 12],
-	['packers-stall', 'frankincense', 'بسطة التعبئة', "Packer's Stall", 165, 17, 13],
-	['incense-road', 'frankincense', 'طريق البخور', 'Incense Road', 180, 20, 14],
-	// Fort & Sea (القلعة)
-	['watchtower', 'fort', 'برج المراقبة', 'Watchtower', 180, 20, 17],
-	['fort-gate', 'fort', 'بوابة القلعة', 'Fort Gate', 200, 23, 18],
-	['harbor-chain', 'fort', 'سلسلة الميناء', 'Harbor Chain', 220, 26, 19],
-	['governors-quay', 'fort', 'رصيف الحاكم', "Governor's Quay", 240, 30, 20]
+	// Oasis & Dates (الواحة) — right side.
+	['palm-grove', 'oasis', 'بستان النخيل', 'Palm Grove', 100, 10, 7],
+	['date-press', 'oasis', 'معصرة التمر', 'Date Press', 115, 12, 8],
+	['well-house', 'oasis', 'بيت البئر', 'Well House', 130, 14, 9],
+	['caravanserai', 'oasis', 'خان القوافل', 'Caravanserai', 140, 16, 10],
+	// Frankincense Trade (اللبان) — top side.
+	['resin-field', 'frankincense', 'حقل اللبان', 'Resin Field', 140, 14, 13],
+	['drying-yard', 'frankincense', 'ساحة التجفيف', 'Drying Yard', 150, 15, 14],
+	['packers-stall', 'frankincense', 'بسطة التعبئة', "Packer's Stall", 165, 17, 15],
+	['incense-road', 'frankincense', 'طريق البخور', 'Incense Road', 180, 20, 16],
+	// Fort & Sea (القلعة) — left side, most expensive family.
+	['watchtower', 'fort', 'برج المراقبة', 'Watchtower', 180, 20, 19],
+	['fort-gate', 'fort', 'بوابة القلعة', 'Fort Gate', 200, 23, 20],
+	['harbor-chain', 'fort', 'سلسلة الميناء', 'Harbor Chain', 220, 26, 21],
+	['governors-quay', 'fort', 'رصيف الحاكم', "Governor's Quay", 240, 30, 22]
 ];
 
 export const PROPERTIES: PropertyDef[] = PROPS.map(
@@ -92,11 +92,11 @@ export const BOARD_SIZE = 24;
 export const BOARD: BoardSpace[] = Array.from({ length: BOARD_SIZE }, (_, index) => {
 	if (index === 0) return { index, kind: 'port', nameAr: 'الميناء', nameEn: 'The Port' };
 	if (index === 5) return { index, kind: 'card', deck: 'opportunity', nameAr: 'بطاقة فرصة', nameEn: 'Opportunity' };
-	if (index === 10) return { index, kind: 'sandstorm', nameAr: 'عاصفة رملية', nameEn: 'Sandstorm' };
-	if (index === 15) return { index, kind: 'card', deck: 'community', nameAr: 'بطاقة مساعدة', nameEn: 'Community' };
-	if (index === 16) return { index, kind: 'auction', nameAr: 'سوق المزاد', nameEn: 'Bazaar Auction' };
-	if (index === 21) return { index, kind: 'card', deck: 'opportunity', nameAr: 'بطاقة فرصة', nameEn: 'Opportunity' };
-	if (index === 22) return { index, kind: 'oasisRest', nameAr: 'واحة الراحة', nameEn: 'Oasis Rest' };
+	if (index === 6) return { index, kind: 'jail', nameAr: 'السجن', nameEn: 'Jail (Just Visiting)' };
+	if (index === 11) return { index, kind: 'card', deck: 'community', nameAr: 'بطاقة مساعدة', nameEn: 'Community' };
+	if (index === 12) return { index, kind: 'goToJail', nameAr: 'اذهب إلى السجن', nameEn: 'Go to Jail' };
+	if (index === 17) return { index, kind: 'card', deck: 'opportunity', nameAr: 'بطاقة فرصة', nameEn: 'Opportunity' };
+	if (index === 18) return { index, kind: 'oasisRest', nameAr: 'واحة الراحة', nameEn: 'Oasis Rest' };
 	if (index === 23) return { index, kind: 'card', deck: 'community', nameAr: 'بطاقة مساعدة', nameEn: 'Community' };
 	const prop = PROPERTIES.find((p) => p.boardIndex === index);
 	if (!prop) throw new Error(`No property for board index ${index}`);
@@ -296,7 +296,7 @@ export type GulfTraderEvent =
 	| { type: 'feeShielded'; seat: number; propertyId: string }
 	| { type: 'upgrade'; seat: number; propertyId: string; tier: number }
 	| { type: 'card'; seat: number; card: MajlisCard }
-	| { type: 'sandstorm'; seat: number }
+	| { type: 'goToJail'; seat: number }
 	| { type: 'caravanProfit'; seat: number; amount: number }
 	| { type: 'auctionStart'; propertyId: string }
 	| { type: 'auctionBid'; seat: number; amount: number }
@@ -582,14 +582,17 @@ export class GulfTraderLogic {
 
 		switch (space.kind) {
 			case 'port':
+			case 'jail': // Just visiting: safe, no penalty.
 			case 'oasisRest':
 				this.finishResolution(fromDice);
 				return;
-			case 'sandstorm': {
+			case 'goToJail': {
+				this.movePlayerTo(player, 6, space.index, false);
 				player.skipTurns = 1;
-				this.pushFeed(`${player.nickname} علق في عاصفة رملية! 🌪️`);
-				this.event({ type: 'sandstorm', seat: player.seat });
-				this.finishResolution(fromDice);
+				this.doublesStreak = 0; // Going to jail always ends the roll sequence.
+				this.pushFeed(`${player.nickname} دخل السجن! 🚔`);
+				this.event({ type: 'goToJail', seat: player.seat });
+				this.finishResolution(false);
 				return;
 			}
 			case 'card': {
@@ -609,10 +612,6 @@ export class GulfTraderLogic {
 					return;
 				}
 				this.finishResolution(fromDice);
-				return;
-			}
-			case 'auction': {
-				this.startAuction();
 				return;
 			}
 			case 'property': {
@@ -681,9 +680,10 @@ export class GulfTraderLogic {
 	}
 
 	skipPurchase(): void {
-		if (this.phase !== 'awaitPurchase' || this.current().isBot) return;
+		if (this.phase !== 'awaitPurchase' || this.current().isBot || !this.pendingPurchase) return;
+		const propId = this.pendingPurchase;
 		this.pendingPurchase = null;
-		this.finishResolution(true);
+		this.startAuction(propId);
 	}
 
 	private doPurchase(player: PlayerState, propId: string): boolean {
@@ -770,7 +770,7 @@ export class GulfTraderLogic {
 		const next = this.current();
 		if (next.skipTurns > 0) {
 			next.skipTurns--;
-			this.pushFeed(`${next.nickname} محاصر في العاصفة — تخطى الدور 🌪️`);
+			this.pushFeed(`${next.nickname} في السجن — تخطى الدور 🔒`);
 			this.emit();
 			this.advanceTurn();
 			return;
@@ -840,8 +840,8 @@ export class GulfTraderLogic {
 			}
 			case 'moveToOasisRest': {
 				const from = player.position;
-				const dist = (22 - from + BOARD_SIZE) % BOARD_SIZE;
-				if (dist > 0) this.movePlayerTo(player, 22, from);
+				const dist = (18 - from + BOARD_SIZE) % BOARD_SIZE;
+				if (dist > 0) this.movePlayerTo(player, 18, from);
 				break;
 			}
 			case 'shield':
@@ -850,14 +850,14 @@ export class GulfTraderLogic {
 		}
 	}
 
-	private movePlayerTo(player: PlayerState, to: number, from: number): void {
+	private movePlayerTo(player: PlayerState, to: number, from: number, collectPort = true): void {
 		const passedPort = to <= from && to !== from;
 		player.position = to;
-		if (passedPort) {
+		if (collectPort && passedPort) {
 			player.money += this.config.caravanProfit;
 			this.event({ type: 'caravanProfit', seat: player.seat, amount: this.config.caravanProfit });
 		}
-		this.event({ type: 'move', seat: player.seat, from, to, passedPort });
+		this.event({ type: 'move', seat: player.seat, from, to, passedPort: collectPort && passedPort });
 	}
 
 	// -----------------------------------------------------------------------
@@ -938,16 +938,15 @@ export class GulfTraderLogic {
 	}
 
 	// -----------------------------------------------------------------------
-	// Auction (GDD §7.1 — Bazaar Auction space)
+	// Auction (GDD §7.1 — declining a purchase opens bidding to everyone)
 	// -----------------------------------------------------------------------
 
-	private startAuction(): void {
-		const unowned = PROPERTIES.filter((p) => this.owners[p.id] === undefined);
-		if (unowned.length === 0) {
+	private startAuction(propId: string): void {
+		const prop = PROPERTY_BY_ID[propId];
+		if (!prop || this.owners[propId] !== undefined) {
 			this.finishResolution(true);
 			return;
 		}
-		const prop = unowned[Math.floor(this.rng() * unowned.length)];
 		const order = this.players.filter((p) => !p.eliminated).map((p) => p.seat);
 		this.auction = {
 			propertyId: prop.id,
@@ -1083,7 +1082,7 @@ export class GulfTraderLogic {
 					return this.doPurchase(player, prop.id);
 				}
 				this.pendingPurchase = null;
-				this.finishResolution(true);
+				this.startAuction(prop.id);
 				return true;
 			}
 			case 'awaitEndTurn': {
