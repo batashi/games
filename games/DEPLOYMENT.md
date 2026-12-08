@@ -284,7 +284,7 @@ The browser uses the same public origin in production. Nginx proxies `/api/onlin
 
 Expected health response: `{"ok":true}`.
 
-For development, run `npm run server` alongside `npm run dev`; the client uses `http://localhost:2567`. To override the server in another environment, build with `VITE_MULTIPLAYER_URL=https://...`. Rooms and the catalog are in-memory on one VPS; server restarts clear them. Redis persistence/scaling is future work.
+For development, run `npm run server` alongside `npm run dev`; the client uses `http://localhost:2567` only when the site itself runs on localhost. To override the server in another environment, build with `VITE_MULTIPLAYER_URL=https://...`. **Always deploy using a final plain `npm run build` without that variable.** Playwright deliberately uses the same plain build, so tests cannot contaminate production with a localhost endpoint. Rooms and the catalog are in-memory on one VPS; server restarts clear them. Redis persistence/scaling is future work.
 
 ### 7.4 Deployment Script
 
