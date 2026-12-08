@@ -20,6 +20,8 @@
 	let numberVaultRef: import('$lib/components/games/NumberVault.svelte').default | null = $state(null);
 	let SouqArithmetic = $state<typeof import('$lib/components/games/SouqArithmetic.svelte').default | null>(null);
 	let souqArithmeticRef: import('$lib/components/games/SouqArithmetic.svelte').default | null = $state(null);
+	let GulfTrader = $state<typeof import('$lib/components/games/GulfTrader.svelte').default | null>(null);
+	let gulfTraderRef: import('$lib/components/games/GulfTrader.svelte').default | null = $state(null);
 	let muted = $state(false);
 
 	onMount(() => {
@@ -53,6 +55,11 @@
 				SouqArithmetic = m.default;
 			});
 		}
+		if (game.id === 'gulf-trader') {
+			import('$lib/components/games/GulfTrader.svelte').then((m) => {
+				GulfTrader = m.default;
+			});
+		}
 
 		const handler = () => {
 			isFullscreen = document.fullscreenElement === gameContainer;
@@ -80,6 +87,9 @@
 		} else if (game.id === 'souq-arithmetic') {
 			souqArithmeticRef?.toggleMute();
 			muted = souqArithmeticRef?.isMuted() ?? false;
+		} else if (game.id === 'gulf-trader') {
+			gulfTraderRef?.toggleMute();
+			muted = gulfTraderRef?.isMuted() ?? false;
 		}
 	}
 
@@ -170,6 +180,8 @@
 			<NumberVault bind:this={numberVaultRef} />
 		{:else if game.id === 'souq-arithmetic' && SouqArithmetic}
 			<SouqArithmetic bind:this={souqArithmeticRef} />
+		{:else if game.id === 'gulf-trader' && GulfTrader}
+			<GulfTrader bind:this={gulfTraderRef} />
 		{:else}
 			<div class="absolute inset-0 flex items-center justify-center text-center px-4">
 				<div>

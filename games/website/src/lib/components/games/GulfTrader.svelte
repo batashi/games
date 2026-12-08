@@ -1,0 +1,461 @@
+<script lang="ts">
+	// @ts-nocheck
+	import { onMount, onDestroy } from 'svelte';
+	import { GT_VISUAL } from '$lib/games/gulf-trader/VisualConfig';
+	import {
+		BOARD,
+		PROPERTIES,
+		PROPERTY_BY_ID,
+		UPGRADE_TIERS,
+		BOT_NAMES
+	} from '$lib/games/gulf-trader/GulfTraderLogic';
+
+	const V = GT_VISUAL;
+	const C = V.palette;
+
+	let game: any = null;
+	let gs: any = $state(null);
+	let muted = $state(false);
+	let dismissedCardId = $state<string | null>(null);
+
+	// ------------------------------------------------------------------ layout
+	// 24 spaces around the edge of a 7x7 grid (GDD §9.0 flat top-down board).
+	function tilePos(i: number): { row: number; col: number } {
+		if (i <= 6) return { row: 7, col: i + 1 };
+		if (i <= 12) return { row: 7 - (i - 6), col: 7 };
+		if (i <= 18) return { row: 1, col: 7 - (i - 12) };
+		return { row: i - 17, col: 1 };
+	}
+
+	const tileStyles = BOARD.map((space, i) => {
+		const { row, col } = tilePos(i);
+		return `grid-row: ${row}; grid-column: ${col};`;
+	});
+
+	function tileColor(space: any): string {
+		if (space.kind === 'property') {
+			const fam = PROPERTY_BY_ID[space.propertyId].family;
+			return C[fam];
+		}
+		if (space.kind === 'port') return C.port;
+		if (space.kind === 'card') return C.card;
+		if (space.kind === 'sandstorm') return C.sandstorm;
+		if (space.kind === 'oasisRest') return C.oasisRest;
+		return C.auction; // auction
+	}
+
+	function tileIcon(space: any): string {
+		switch (space.kind) {
+			case 'port': return '⚓';
+			case 'card': return space.deck === 'opportunity' ? '🎴' : '🤝';
+			case 'sandstorm': return '🌪️';
+			case 'oasisRest': return '🌴';
+			case 'auction': return '🔨';
+			default: {
+				const fam = PROPERTY_BY_ID[space.propertyId].family;
+				return { pearl: '🦪', oasis: '🌴', frankincense: '🪵', fort: '🏰' }[fam];
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- derived
+	const players = $derived(gs?.players ?? []);
+	const phase = $derived(gs?.phase ?? 'lobby');
+	const current = $derived(players.find((p: any) => p.seat === gs?.currentSeat));
+	const isHumanTurn = $derived(current && !current.isBot);
+	const pendingProp = $derived(gs?.pendingPurchase ? PROPERTY_BY_ID[gs.pendingPurchase] : null);
+	const visibleCard = $derived(
+		gs?.lastCard && gs.lastCard.id !== dismissedCardId ? gs.lastCard : null
+	);
+
+	function playersOnTile(index: number): any[] {
+		return players.filter((p: any) => !p.eliminated && p.position === index);
+	}
+
+	function ownerOf(propId: string): number | undefined {
+		return gs?.owners?.[propId];
+	}
+
+	function upgradeTier(propId: string): number {
+		const owner = ownerOf(propId);
+		if (owner === undefined) return 0;
+		const p = players.find((pl: any) => pl.seat === owner);
+		return p?.upgrades?.[propId] ?? 0;
+	}
+
+	function playerColor(seat: number): string {
+		return V.players[seat] ?? '#fff';
+	}
+
+	// Upgrade candidates for the current human player (mirrors logic.canUpgrade).
+	const upgradeCandidates = $derived(() => {
+		if (!gs || phase !== 'awaitEndTurn' || !current || current.isBot) return [];
+		const owned = current.properties;
+		return owned.filter((id: string) => {
+			const prop = PROPERTY_BY_ID[id];
+			const tier = current.upgrades[id] ?? 0;
+			if (tier >= 3) return false;
+			const familyProps = PROPERTIES.filter((p: any) => p.family === prop.family);
+			const fullFamily = familyProps.every((p: any) => gs.owners[p.id] === current.seat);
+			return fullFamily && current.money >= UPGRADE_TIERS[tier].cost;
+		});
+	});
+
+	// Auction helpers
+	const auction = $derived(gs?.auction);
+	const auctionBidder = $derived(
+		auction ? players.find((p: any) => p.seat === auction.order[auction.pointer]) : null
+	);
+	const auctionProp = $derived(auction ? PROPERTY_BY_ID[auction.propertyId] : null);
+
+	// Result helpers
+	const winners = $derived(gs?.winners ?? []);
+	function netWorth(p: any): number {
+		let worth = p.money;
+		for (const id of p.properties) {
+			worth += PROPERTY_BY_ID[id].price;
+			const tier = p.upgrades[id] ?? 0;
+			for (let t = 0; t < tier; t++) worth += UPGRADE_TIERS[t].cost;
+		}
+		return worth;
+	}
+
+	// ------------------------------------------------------------------ lobby
+	const seats = $derived(gs?.lobbySeats ?? []);
+	const activeSeats = $derived(
+		seats.filter((s: any) => s.kind === 'human' || s.kind === 'bot').length
+	);
+
+	function seatLabel(seat: any): string {
+		if (seat.kind === 'human') return seat.nickname;
+		if (seat.kind === 'bot') return `${BOT_NAMES[seat.personality]} 🤖`;
+		if (seat.kind === 'open') return 'مقعد مفتوح';
+		return 'مغلق';
+	}
+
+	// ----------------------------------------------------------------- actions
+	let GameClass: any = null;
+
+	function newGame() {
+		game?.dispose();
+		game = new GameClass((s: any) => {
+			gs = s;
+		});
+		game.setMuted(muted);
+	}
+
+	onMount(async () => {
+		const module = await import('$lib/games/gulf-trader/GulfTraderGame');
+		GameClass = module.GulfTraderGame;
+		muted = localStorage.getItem('gulf-trader-muted') === '1';
+		newGame();
+	});
+
+	onDestroy(() => {
+		game?.dispose();
+	});
+
+	export function toggleMute() {
+		muted = !muted;
+		localStorage.setItem('gulf-trader-muted', muted ? '1' : '0');
+		game?.setMuted(muted);
+	}
+
+	export function isMuted() {
+		return muted;
+	}
+</script>
+
+<div class="absolute inset-0 flex flex-col overflow-hidden" style="background: {C.backdrop};">
+	{#if !gs}
+		<div class="flex-1 flex items-center justify-center text-4xl">🐪</div>
+
+	<!-- ============================================================ LOBBY -->
+	{:else if phase === 'lobby'}
+		<div class="flex-1 overflow-y-auto flex flex-col items-center justify-center gap-5 p-4">
+			<div class="text-center">
+				<div class="text-6xl mb-2">🐪</div>
+				<h2 class="text-2xl md:text-3xl font-bold" style="color: {C.tileText};">تاجر الخليج</h2>
+				<p class="text-sm mt-1" style="color: {C.tileMuted};">اشترِ، طوّر، واجمع الرسوم — وكن أغنى تاجر!</p>
+			</div>
+
+			<!-- Mode toggle -->
+			<div class="flex gap-2 p-1 rounded-2xl" style="background: {C.panel};">
+				<button
+					type="button"
+					class="px-4 py-2 rounded-xl font-bold text-sm transition-colors"
+					style="background: {gs.mode === 'quick' ? C.gold : 'transparent'}; color: {gs.mode === 'quick' ? '#171A26' : C.tileMuted};"
+					onclick={() => game.setMode('quick')}
+				>
+					⚡ سريعة (١٢ جولة)
+				</button>
+				<button
+					type="button"
+					class="px-4 py-2 rounded-xl font-bold text-sm transition-colors"
+					style="background: {gs.mode === 'classic' ? C.gold : 'transparent'}; color: {gs.mode === 'classic' ? '#171A26' : C.tileMuted};"
+					onclick={() => game.setMode('classic')}
+				>
+					🏆 كلاسيكية (حتى الإفلاس)
+				</button>
+			</div>
+
+			<!-- Seats -->
+			<div class="grid grid-cols-2 gap-3 w-full max-w-md">
+				{#each seats as seat, i}
+					<button
+						type="button"
+						data-seat={i}
+						class="rounded-2xl p-4 flex flex-col items-center gap-1 border-2 transition-transform active:scale-95 min-h-[88px]"
+						style="background: {C.panel}; border-color: {seat.kind === 'open' ? C.tileMuted : playerColor(i)}; opacity: {seat.kind === 'closed' ? 0.4 : 1};"
+						disabled={i === 0}
+						onclick={() => game.cycleSeat(i)}
+					>
+						<span class="text-2xl">
+							{seat.kind === 'human' ? V.tokens[seat.token] : seat.kind === 'bot' ? '🤖' : seat.kind === 'open' ? '➕' : '🚫'}
+						</span>
+						<span class="font-bold text-sm" style="color: {C.tileText};">{seatLabel(seat)}</span>
+						{#if i > 0}
+							<span class="text-[10px]" style="color: {C.tileMuted};">اضغط للتغيير</span>
+						{/if}
+					</button>
+				{/each}
+			</div>
+
+			<button
+				type="button"
+				data-action="start-match"
+				class="px-8 py-3 rounded-2xl font-bold text-lg transition-transform active:scale-95 disabled:opacity-40"
+				style="background: {C.gold}; color: #171A26;"
+				disabled={activeSeats < 2}
+				onclick={() => game.startMatch()}
+			>
+				🎲 ابدأ اللعبة
+			</button>
+		</div>
+
+	<!-- ============================================================ BOARD -->
+	{:else}
+		<div class="flex-1 min-h-0 flex items-center justify-center p-2">
+			<div
+				class="grid gap-1 w-full max-w-[min(96vw,78vh)] aspect-square rounded-2xl p-1.5"
+				style="background: {C.boardWell}; grid-template-rows: repeat(7, 1fr); grid-template-columns: repeat(7, 1fr);"
+			>
+				<!-- Center stage -->
+				<div
+					class="relative rounded-xl flex flex-col items-center justify-center gap-1 p-2 overflow-hidden"
+					style="grid-row: 2 / 7; grid-column: 2 / 7; background: {C.panel};"
+				>
+					{#if phase === 'over'}
+						<!-- Result card -->
+						<div class="text-4xl mb-1">🏆</div>
+						<div class="font-bold text-lg text-center" style="color: {C.gold};">
+							{winners.map((w: number) => players.find((p: any) => p.seat === w)?.nickname).join('، ')} فاز!
+						</div>
+						<div class="text-xs space-y-0.5 mt-1" style="color: {C.tileMuted};">
+							{#each players as p}
+								<div>{p.nickname}: {netWorth(p)} ريال {p.eliminated ? '💸' : ''}</div>
+							{/each}
+						</div>
+						<button
+							type="button"
+							data-action="back-to-lobby"
+							class="mt-2 px-5 py-2 rounded-xl font-bold text-sm"
+							style="background: {C.gold}; color: #171A26;"
+							onclick={() => game.backToLobby()}
+						>
+							🔄 العب مجدداً
+						</button>
+					{:else}
+						<!-- Round + current player -->
+						<div class="text-[10px] font-bold" style="color: {C.tileMuted};">
+							{#if gs.maxRounds > 0}الجولة {Math.min(gs.round, gs.maxRounds)} / {gs.maxRounds}{:else}الجولة {gs.round}{/if}
+						</div>
+						<div class="flex items-center gap-1.5">
+							<span class="w-3 h-3 rounded-full" style="background: {playerColor(current?.seat ?? 0)};"></span>
+							<span class="font-bold text-sm" style="color: {C.tileText};">{current?.nickname}</span>
+							{#if current?.isBot}<span class="text-xs">🤖</span>{/if}
+						</div>
+
+						<!-- Dice -->
+						<div class="flex gap-2 my-1" data-testid="dice">
+							{#each gs.dice as d}
+								<span
+									class="w-9 h-9 rounded-lg flex items-center justify-center text-lg font-bold"
+									style="background: {C.tileText}; color: #171A26;"
+								>{['⚀','⚁','⚂','⚃','⚄','⚅'][d - 1]}</span>
+							{/each}
+						</div>
+
+						<!-- Actions -->
+						{#if phase === 'awaitRoll' && isHumanTurn}
+							<button
+								type="button"
+								data-action="roll"
+								class="px-6 py-2.5 rounded-xl font-bold transition-transform active:scale-95"
+								style="background: {C.gold}; color: #171A26;"
+								onclick={() => game.rollDice()}
+							>🎲 ارمِ النرد</button>
+						{:else if phase === 'awaitPurchase' && isHumanTurn && pendingProp}
+							<div class="text-center">
+								<div class="font-bold text-sm" style="color: {C.tileText};">{pendingProp.nameAr}</div>
+								<div class="text-xs mb-1" style="color: {C.tileMuted};">السعر: {pendingProp.price} · الرسوم: {pendingProp.baseFee}</div>
+								<div class="flex gap-2 justify-center">
+									<button
+										type="button"
+										data-action="buy"
+										class="px-4 py-2 rounded-xl font-bold text-sm"
+										style="background: {C.oasis}; color: #171A26;"
+										disabled={current.money < pendingProp.price}
+										onclick={() => game.purchaseProperty()}
+									>شراء</button>
+									<button
+										type="button"
+										data-action="skip"
+										class="px-4 py-2 rounded-xl font-bold text-sm"
+										style="background: {C.tileDefault}; color: {C.tileText};"
+										onclick={() => game.skipPurchase()}
+									>تخطي</button>
+								</div>
+							</div>
+						{:else if phase === 'auction' && auction && auctionProp}
+							<div class="text-center w-full px-1">
+								<div class="font-bold text-sm" style="color: {C.gold};">🔨 مزاد: {auctionProp.nameAr}</div>
+								<div class="text-xs mb-1" style="color: {C.tileMuted};">
+									أعلى مزايدة: {auction.currentBid} {auction.currentBidder >= 0 ? `(${players.find((p: any) => p.seat === auction.currentBidder)?.nickname})` : ''}
+								</div>
+								{#if auctionBidder && !auctionBidder.isBot}
+									<div class="text-xs font-bold mb-1" style="color: {C.tileText};">دور {auctionBidder.nickname}</div>
+									<div class="flex gap-1.5 justify-center">
+										<button
+											type="button"
+											data-action="bid"
+											class="px-3 py-1.5 rounded-xl font-bold text-xs"
+											style="background: {C.gold}; color: #171A26;"
+											disabled={auctionBidder.money <= auction.currentBid}
+											onclick={() => game.placeBid(auction.currentBid + 10)}
+										>+10</button>
+										<button
+											type="button"
+											class="px-3 py-1.5 rounded-xl font-bold text-xs"
+											style="background: {C.gold}; color: #171A26;"
+											disabled={auctionBidder.money < auction.currentBid + 50}
+											onclick={() => game.placeBid(auction.currentBid + 50)}
+										>+50</button>
+										<button
+											type="button"
+											data-action="pass"
+											class="px-3 py-1.5 rounded-xl font-bold text-xs"
+											style="background: {C.tileDefault}; color: {C.tileText};"
+											onclick={() => game.passBid()}
+										>تمرير</button>
+									</div>
+								{:else}
+									<div class="text-xs" style="color: {C.tileMuted};">{auctionBidder?.nickname} يفكر… 🤖</div>
+								{/if}
+							</div>
+						{:else if phase === 'awaitEndTurn' && isHumanTurn}
+							{#if upgradeCandidates().length > 0}
+								<div class="flex flex-wrap gap-1 justify-center">
+									{#each upgradeCandidates() as id}
+										<button
+											type="button"
+											data-action="upgrade"
+											class="px-2.5 py-1 rounded-lg font-bold text-[11px]"
+											style="background: {C.frankincense}; color: #171A26;"
+											onclick={() => game.upgradeProperty(id)}
+										>
+											⬆️ {PROPERTY_BY_ID[id].nameAr} ({UPGRADE_TIERS[(current.upgrades[id] ?? 0)].cost})
+										</button>
+									{/each}
+								</div>
+							{/if}
+							<button
+								type="button"
+								data-action="end-turn"
+								class="px-5 py-2 rounded-xl font-bold text-sm"
+								style="background: {C.fort}; color: #171A26;"
+								onclick={() => game.endTurn()}
+							>إنهاء الدور ⬅️</button>
+						{:else}
+							<div class="text-xs" style="color: {C.tileMuted};">…</div>
+						{/if}
+
+						<!-- Card popup -->
+						{#if visibleCard}
+							<button
+								type="button"
+								data-testid="majlis-card"
+								class="absolute rounded-2xl p-4 max-w-[220px] text-center shadow-2xl z-10"
+								style="background: {C.card}; color: #171A26; top: 50%; left: 50%; transform: translate(-50%, -50%);"
+								onclick={() => (dismissedCardId = visibleCard.id)}
+							>
+								<div class="text-3xl mb-1">{visibleCard.deck === 'opportunity' ? '🎴' : '🤝'}</div>
+								<div class="font-bold text-sm">{visibleCard.textAr}</div>
+								<div class="text-[10px] mt-1 opacity-70">اضغط للإغلاق</div>
+							</button>
+						{/if}
+
+						<!-- Feed -->
+						<div class="w-full mt-1 space-y-0.5 overflow-hidden">
+							{#each gs.feed.slice(0, 3) as line}
+								<div class="text-[10px] text-center truncate" style="color: {C.tileMuted};">{line}</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+
+				<!-- Tiles -->
+				{#each BOARD as space, i}
+					{@const owner = space.kind === 'property' ? ownerOf(space.propertyId) : undefined}
+					{@const tier = space.kind === 'property' ? upgradeTier(space.propertyId) : 0}
+					<div
+						data-tile={i}
+						class="relative rounded-md flex flex-col items-center justify-center overflow-hidden"
+						style="{tileStyles[i]} background: {tileColor(space)}; {owner !== undefined ? `box-shadow: inset 0 0 0 3px ${playerColor(owner)};` : ''}"
+					>
+						<span class="text-[clamp(10px,1.8vh,18px)] leading-none">{tileIcon(space)}</span>
+						<span class="text-[clamp(5px,0.9vh,9px)] font-bold leading-tight text-center px-0.5 truncate w-full" style="color: #171A26;">
+							{space.nameAr}
+						</span>
+						{#if space.kind === 'property'}
+							<span class="text-[clamp(5px,0.9vh,9px)] font-bold leading-none" style="color: #171A26;">
+								{PROPERTY_BY_ID[space.propertyId].price}
+							</span>
+						{/if}
+						{#if tier > 0}
+							<span class="absolute top-0 left-0 text-[clamp(6px,1vh,10px)] leading-none">{V.upgradeIcons[tier]}</span>
+						{/if}
+						<!-- Tokens -->
+						<div class="absolute bottom-0 right-0 flex">
+							{#each playersOnTile(i) as p}
+								<span
+									class="inline-block w-[clamp(8px,1.6vh,16px)] h-[clamp(8px,1.6vh,16px)] rounded-full border text-[clamp(6px,1.1vh,11px)] leading-none flex items-center justify-center"
+									style="background: {playerColor(p.seat)}; border-color: #171A26;"
+									title={p.nickname}
+								>{V.tokens[p.token]}</span>
+							{/each}
+						</div>
+					</div>
+				{/each}
+			</div>
+		</div>
+
+		<!-- Player panels -->
+		<div class="flex justify-center gap-2 p-2 flex-wrap" data-testid="player-panels">
+			{#each players as p}
+				<div
+					class="rounded-xl px-3 py-1.5 flex items-center gap-2 border-2"
+					style="background: {C.panel}; border-color: {p.seat === gs.currentSeat && phase !== 'over' ? playerColor(p.seat) : 'transparent'}; opacity: {p.eliminated ? 0.45 : 1};"
+				>
+					<span class="text-lg">{V.tokens[p.token]}</span>
+					<div class="leading-tight">
+						<div class="text-xs font-bold" style="color: {C.tileText};">{p.nickname} {p.isBot ? '🤖' : ''}</div>
+						<div class="text-[11px] font-bold" style="color: {C.gold};">{p.money} ريال · {p.properties.length} 🏠</div>
+					</div>
+					{#if p.skipTurns > 0}<span title="عاصفة رملية">🌪️</span>{/if}
+					{#if p.eliminated}<span title="أفلس">💸</span>{/if}
+				</div>
+			{/each}
+		</div>
+	{/if}
+</div>
