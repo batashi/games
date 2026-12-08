@@ -4,7 +4,7 @@
 **Arabic Name:** تاجر الخليج  
 **English Name:** Gulf Trader  
 **Icon:** 🐪 (final icon: a brass compass over a desert-trade board)  
-**Version:** 1.4
+**Version:** 1.5
 **Date:** 2026-12-08  
 **Studio:** Aldoolab  
 **Platform:** Sahara Play / صحراء بلاي  
@@ -110,20 +110,22 @@ The game is entertainment-first; learning emerges from play rather than drills.
 
 ## 7. Mechanics
 
-### 7.1 The Board (24 spaces)
+### 7.1 The Board (28 spaces)
 
-A compact loop — smaller than classic 40-space boards — so matches stay short. The four corners always keep fixed special roles; properties sit between them, and the top-right corner is always the negative **Go to Jail** space. Indexes below are zero-based to match `BOARD`.
+A compact loop — smaller than classic 40-space boards — so matches stay short. The four corners always keep fixed special roles, and the top-right corner is always the negative **Go to Jail** space. Indexes below are zero-based to match `BOARD`.
 
 | Index | Space | Notes |
 |---|--------|-------|
 | 0 | **الميناء / The Port** | Start corner. Passing or landing pays 200 riyals caravan profit. |
-| 1–4 | **Pearl Diving properties** | Cheapest family; Opportunity at 5 closes the side. |
-| 6 | **السجن / Jail** | Corner. Just visiting; safe, no penalty. |
-| 7–10 | **Oasis & Dates properties** | Community at 11 closes the side. |
-| 12 | **اذهب إلى السجن / Go to Jail** | Top-right negative corner. Move to 6, no Port profit, miss next turn. |
-| 13–16 | **Frankincense Trade properties** | Opportunity at 17 closes the side. |
-| 18 | **واحة الراحة / Oasis Rest** | Safe Free-Parking-equivalent corner; nothing happens. |
-| 19–22 | **Fort & Sea properties** | Most expensive family; Community at 23 closes the side. |
+| 1, 2, 4, 6 | **Pearl Diving properties** | Cheapest family. Community at 3 and Opportunity at 5 give this side two cards. |
+| 7 | **السجن / Jail** | Corner. Just visiting; safe, no penalty. |
+| 8, 9, 12, 13 | **Oasis & Dates properties** | Road Repairs fee at 10 (−50); Community at 11 gives this side one card. |
+| 14 | **اذهب إلى السجن / Go to Jail** | Top-right negative corner. Move to 7, no Port profit, miss next turn. |
+| 15, 16, 18, 20 | **Frankincense Trade properties** | Opportunity at 17 gives this side one card; Market Fee at 19 charges 75. |
+| 21 | **واحة الراحة / Oasis Rest** | Safe Free-Parking-equivalent corner; nothing happens. |
+| 22, 24, 26, 27 | **Fort & Sea properties** | Most expensive family. Opportunity at 23 and Community at 25 give this side two cards. |
+
+The six card spaces use the familiar **2 / 1 / 1 / 2** side distribution: three Opportunity (5, 17, 23) and three Community (3, 11, 25). Deck contents remain unchanged.
 
 There is no random auction space. Declining an unowned property immediately opens an auction for that same property; every active trader, including the player who declined, may bid. If everyone passes, it remains unowned.
 
@@ -144,11 +146,11 @@ Three upgrade tiers per property, only if you own the whole family:
 
 | Tier | Name | Cost | Fee multiplier |
 |---|---|---|---|
-| 1 | بسطة / Stall | 50 | ×2 |
-| 2 | دكان / Shop | 100 | ×4 |
+| 1 | بيت / House | 50 | ×2 |
+| 2 | فرع / Branch | 100 | ×4 |
 | 3 | سوق / Souq Quarter | 150 | ×7 |
 
-Upgrade costs are uniform so children can plan easily.
+Upgrade costs are uniform so children can plan easily. After resolving a roll, a dedicated **البناء / Build** panel lists every eligible property in completed families, its next building, and its cost. Buttons remain visible but disabled when cash is insufficient.
 
 ### 7.4 Majlis Cards (original, culturally positive)
 
@@ -243,11 +245,12 @@ All interactions work with mouse and touch; hot-seat mode hides other players' h
 The presentation follows the visual language popularized by [richup.io](https://richup.io): a **flat, dark-mode, top-down board** with bold saturated tiles. Style is inspired by, never copied — all art is original and procedural, and all content stays Gulf-themed per §3.
 
 - **Backdrop:** deep charcoal-navy page background; the board floats centered on it with a soft drop shadow.
-- **Board:** a square loop of flat **rounded-rectangle tiles** around the edge, viewed straight from above. No 3D perspective, no textures, no gradients on tiles — flat color fills only.
-- **Tile coding:** colors follow the familiar cheap-to-expensive property ladder: Pearl = brown `#9A6B4F`, Oasis = light blue `#38BDF8`, Frankincense = orange `#FB923C`, Fort & Sea = dark blue `#1E40AF`. Port is red, Jail grey, Go to Jail police blue, Oasis Rest green, and Majlis cards purple. Icons duplicate the color coding, and dark tiles use white text for contrast.
-- **Center stage:** the middle of the board is open space. It holds the **big dice** (large rounded white cubes, tumbling animation on roll) and doubles as the popup stage for Majlis cards, purchase dialogs, and auction panels — events appear in the center, not at screen edges.
+- **Board:** an 8×8 grid forms a 28-space square loop of flat **rounded-rectangle tiles**, viewed straight from above. No 3D perspective, no textures, no gradients on tiles — flat color fills only.
+- **Tile coding:** colors follow the familiar cheap-to-expensive property ladder: Pearl = brown `#9A6B4F`, Oasis = light blue `#38BDF8`, Frankincense = orange `#FB923C`, Fort & Sea = dark blue `#1E40AF`. Port is red, Jail grey, Go to Jail police blue, Oasis Rest green, Majlis cards purple, and fee tiles coral. Icons duplicate the color coding, and dark tiles use white text for contrast.
+- **Ownership:** owned tiles have a thick player-color inset border plus a corner badge containing the owner's token. Each player panel also shows a family-colored chip for every owned property, with the building icon after an upgrade. Ownership never relies on the border alone.
+- **Center stage:** the middle of the board is open space. It holds the **big dice** (large rounded white cubes, tumbling animation on roll) and doubles as the popup stage for Majlis cards, purchase dialogs, build controls, and auction panels — events appear in the center, not at screen edges.
 - **Tokens:** simple flat colored discs with a white animal glyph (camel, dhow, falcon, palm) — readable at a glance, no 3D models.
-- **Deed cards:** tapping any property opens a richup-style deed card: dark rounded card, family-color header with the property icon, name in large white type, and a colored footer strip showing upgrade pips (stall/shop/souq icons) and the fee table.
+- **Deed cards:** tapping any property opens a richup-style deed card: dark rounded card, family-color header with the property icon, name in large white type, and a colored footer strip showing upgrade pips (house/branch/souq icons) and the fee table.
 - **Typography:** one geometric rounded typeface, large numerals, generous whitespace — minimal chrome, no ornamental frames.
 - **Motion:** dice tumble for 700 ms with faces cycling every 80 ms, then settle with a 220 ms spring bounce. Tokens hop one tile every 120 ms rather than teleporting. Other UI uses quick springy easing (150–250 ms). Reduced-motion preferences shorten CSS animation to 1 ms.
 
@@ -255,15 +258,15 @@ The presentation follows the visual language popularized by [richup.io](https://
 
 - **Center:** flat 2D board loop; dice and event popups live in the board's open middle.
 - **Corners of the board:** the four players' panels (avatar disc, name, cash) sit just outside each board corner, richup-style — the active player's panel glows in their color.
-- **Bottom bar (mobile: bottom sheet):** active player's cash, dice button, and context actions (Buy / Skip / Upgrade / End Turn).
+- **Bottom bar (mobile: bottom sheet):** active player's cash, dice button, and context actions (Buy / Skip / Build / End Turn).
 - **Side strip (desktop only):** compact ledger of all players' cash and property counts — all state is public.
 - **Card overlay:** Majlis cards appear in the board center as a large flat illustrated card with one-tap dismiss.
 
 ### 9.2 Feedback Rules
 
-- **Purchase:** deed card flips into view, coins pour from the buyer's panel, tile gains a thin owner-color border.
+- **Purchase:** the tile gains a thick owner-color border and owner-token badge; a matching property chip appears in the buyer's panel.
 - **Fee paid:** coin chips fly in an arc from payer panel to owner panel; owner disc does a happy hop (squash-and-stretch).
-- **Upgrade:** tile icon swaps to the next tier (stall → shop → souq) with a spring pop and a puff of flat sand particles.
+- **Upgrade:** the Build panel names the next tier and cost; the tile icon swaps from house → branch → souq with a spring pop.
 - **Go to Jail:** token moves to the Jail corner, the police tile pops, and a lock badge remains on the player panel until the skipped turn resolves.
 - **Bankruptcy:** token disc gently slides to the sideline and desaturates; sympathetic oud phrase — never mocking.
 - **Win:** confetti burst over the board center, victory fanfare, net-worth breakdown as a flat results card.
@@ -370,8 +373,8 @@ export interface LobbyConfig {
 
 ### 13.4 Testing
 
-- Unit tests for: fixed board corners and card positions, dice/movement wrap-around, buy/fee/upgrade transactions, family-ownership upgrade gating, bankruptcy auto-sell, Go to Jail movement without Port profit and turn-skip, declined-purchase auctions, Majlis card effects, Quick Match net-worth scoring, AI decision sanity (never buys or bids into bankruptcy), and lobby seat transitions.
-- E2E smoke test: load `/play/gulf-trader`, start Quick Match with the default 1 human + 1 bot, verify dice settle after tumbling, complete a purchase or declined-purchase auction, end the turn, and assert zero console errors.
+- 26 logic unit tests cover: 28-space board integrity, fixed corners at 0/7/14/21, six cards in the 2/1/1/2 side distribution with three cards per deck, dice/movement wrap-around, fixed board fees, buy/fee transactions, full-family house and branch upgrades, bankruptcy auto-sell, Go to Jail movement without Port profit and turn-skip, declined-purchase auctions, Majlis card effects, Quick Match scoring, bot solvency, and lobby seats.
+- E2E smoke test: load `/play/gulf-trader`, start Quick Match with the default 1 human + 1 bot, verify the 28th tile and player panels, verify dice settle after tumbling, complete a purchase or declined-purchase auction, end the turn, and assert zero console errors.
 - Rollout: v1 ships local + bots (lobby fully working offline); online rooms ship in v2 on the platform's planned Colyseus server using the same `LobbyConfig` contract.
 
 ---
@@ -385,3 +388,4 @@ export interface LobbyConfig {
 | 1.2 | 2026-12-08 | Added lobby & match setup (§7.8): mixed human/bot seats, invite-code rooms, add-bot-anytime, disconnect bot takeover, host migration. Safety section strengthened (no public matchmaking). LobbyConfig data contract and rollout plan added. |
 | 1.3 | 2026-12-08 | v1 implemented and shipped (local + bots): `GulfTraderLogic.ts` pure rules engine (25 logic unit tests plus 7 audio tests), `GulfTraderAudio.ts` procedural audio, flat 2D board UI per §9.0, lobby with seat cycling and Quick/Classic toggle, auction, upgrades, Majlis cards, E2E smoke test. Doubles grant an extra roll (max 2). Online rooms deferred to v2 per §13.4 rollout. |
 | 1.4 | 2026-12-08 | Standardized the board: fixed Port/Jail/Go-to-Jail/Oasis corners at 0/6/12/18, property sides reordered cheap-to-expensive, and top-right is always negative. Jail replaces the Sandstorm space; sandstorms remain only as card text. The random Auction space was removed — declining a purchase now auctions that property. Adopted the standard brown/light-blue/orange/dark-blue color ladder. Added 700 ms dice tumble, 220 ms settle, and 120 ms tile-by-tile token hops. Tests updated for all new rules. |
+| 1.5 | 2026-12-08 | Expanded to 28 spaces on an 8×8 grid. Added the standard six-card 2/1/1/2 side distribution (three Opportunity and three Community) and two fixed fee spaces. Renamed upgrades to House/Branch/Souq and added a clear end-of-turn Build panel with costs and insufficient-funds states. Ownership now uses thick player-color borders, owner-token badges, and property chips on player panels. Added 26 focused logic tests. |
