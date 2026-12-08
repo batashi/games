@@ -231,4 +231,44 @@ test.describe('game smoke tests', () => {
 		expect(errors, `Unexpected console/page errors: ${errors.join('\n')}`).toHaveLength(0);
 		console.log('Console warnings:', warnings);
 	});
+
+	test('Gulf Trader lobby starts a match and completes a turn without console errors', async ({ page }) => {
+		const { errors, warnings } = captureConsoleErrors(page);
+
+		await page.goto('/play/gulf-trader');
+
+		// Wait for the page title, header, and lobby.
+		await expect(page).toHaveTitle(/تاجر الخليج/);
+		await expect(page.locator('h1')).toHaveText('تاجر الخليج');
+		await expect(page.locator('[data-seat="1"]')).toBeVisible();
+
+		// Start a quick match from the lobby (1 human + 1 bot by default).
+		await page.locator('[data-action="start-match"]').click();
+
+		// The board and player panels should appear.
+		await expect(page.locator('[data-tile="0"]')).toBeVisible();
+		await expect(page.locator('[data-tile="23"]')).toBeVisible();
+		await expect(page.locator('[data-testid="player-panels"]')).toBeVisible();
+
+		// Roll the dice and complete the human turn (buy or skip, then end turn).
+		await page.locator('[data-action="roll"]').click();
+		await page.waitForTimeout(500);
+		const buy = page.locator('[data-action="buy"]');
+		const skip = page.locator('[data-action="skip"]');
+		if (await buy.isVisible().catch(() => false)) {
+			if (await buy.isEnabled().catch(() => false)) await buy.click();
+			else await skip.click();
+		}
+		// Dismiss a Majlis card if one popped up.
+		const card = page.locator('[data-testid="majlis-card"]');
+		if (await card.isVisible().catch(() => false)) await card.click();
+		const endTurn = page.locator('[data-action="end-turn"]');
+		if (await endTurn.isVisible().catch(() => false)) await endTurn.click();
+
+		// Let the bot take its turn.
+		await page.waitForTimeout(4000);
+
+		expect(errors, `Unexpected console/page errors: ${errors.join('\n')}`).toHaveLength(0);
+		console.log('Console warnings:', warnings);
+	});
 });
