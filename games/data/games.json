@@ -361,6 +361,7 @@
       "status": "beta",
       "subject": "games",
       "supportedPlatforms": ["desktop", "tablet", "mobile"],
+      "disableTextSelection": true,
       "heroImage": "/images/games/gulf-trader-hero.webp",
       "thumbnail": "/images/games/gulf-trader-thumb.webp",
       "video": "/videos/gulf-trader-loop.webm",

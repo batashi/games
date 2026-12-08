@@ -110,7 +110,12 @@
 	<meta name="description" content="العب {game.nameAr} مباشرة في المتصفح." />
 </svelte:head>
 
-<div bind:this={gameContainer} class="bg-charcoal flex-1 flex flex-col min-h-0">
+<div
+	bind:this={gameContainer}
+	data-play-shell={game.id}
+	class="bg-charcoal flex-1 flex flex-col min-h-0"
+	class:select-none={game.disableTextSelection === true}
+>
 	<!-- Game header -->
 	<div class="bg-sea-dark text-cream px-4 py-3 flex items-center justify-between">
 		<div class="flex items-center gap-3">

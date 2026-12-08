@@ -240,6 +240,7 @@ test.describe('game smoke tests', () => {
 		// Wait for the page title, header, and lobby.
 		await expect(page).toHaveTitle(/تاجر الخليج/);
 		await expect(page.locator('h1')).toHaveText('تاجر الخليج');
+		await expect(page.locator('[data-play-shell="gulf-trader"]')).toHaveClass(/select-none/);
 		await expect(page.locator('[data-seat="1"]')).toBeVisible();
 
 		// Start a quick match from the lobby (1 human + 1 bot by default).

@@ -18,6 +18,7 @@ export interface Game {
 	status: 'ready' | 'beta' | 'coming-soon';
 	subject?: 'games' | 'math';
 	supportedPlatforms: ('desktop' | 'tablet' | 'mobile')[];
+	disableTextSelection?: boolean;
 	heroImage: string;
 	thumbnail: string;
 	video: string;
