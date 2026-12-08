@@ -58,7 +58,9 @@ The math section targets Grade 5 (age 9–11) and is aligned with the Cambridge 
     │   │   ├── games/          # One folder per game
     │   │   └── ...
     │   └── routes/             # SvelteKit pages
-    ├── e2e/                    # Playwright E2E tests
+    ├── e2e/                    # Playwright E2E tests (including multi-browser online rooms)
+    ├── server/                 # Colyseus rooms, private catalog, HTTP API, integration tests
+    ├── deploy/                 # Nginx location and systemd service templates
     ├── package.json
     ├── playwright.config.ts
     ├── vitest.config.ts
@@ -76,7 +78,7 @@ The active implementation lives under `website/` and uses the following stack:
 | App shell | Svelte 5 (runes mode) |
 | Game engine | Babylon.js (3D-first) |
 | Styling | Tailwind CSS + CSS custom properties |
-| Multiplayer server | Colyseus (planned; not yet integrated) |
+| Multiplayer server | Colyseus 0.18 + Express (Gulf Trader private rooms and spectators) |
 | Backend / auth / database | Supabase (planned; not yet integrated) |
 | Unit tests | Vitest |
 | E2E tests | Playwright |
@@ -92,6 +94,8 @@ All build and test commands are run from `website/`:
 cd /root/games/website
 npm install
 npm run dev              # Start the Vite dev server
+npm run server           # Start Colyseus + Express on port 2567
+npm run server:dev       # Watch the online server
 npm run build          # Production build; output goes to website/build/
 npm run preview        # Preview the production build locally
 npm run check          # Type-check with svelte-check
@@ -167,22 +171,24 @@ The JSON file declares `"$schema": "./games.schema.json"`, but that schema file 
 The following test infrastructure is in place under `website/`:
 
 - **Unit tests (Vitest):** pure game logic files (`*Logic.ts`) with matching `*Logic.test.ts`. Cover state transitions, win/lose, physics, collision, input clamping, and edge cases.
-- **E2E tests (Playwright):** smoke tests under `website/e2e/` run against the production build. Each shipped game must have a test that loads `/play/[id]`, verifies the canvas, and asserts zero page/console errors.
+- **Server integration tests:** `server/*.test.ts` starts an in-process Colyseus server and verifies authorization, synchronized actions, reconnection, private discovery, and spectators.
+- **E2E tests (Playwright):** smoke tests under `website/e2e/` run against the production build and online server. Each shipped game must load `/play/[id]`, verify its canvas or board UI, and assert zero page/console errors. Multiplayer coverage uses isolated browser contexts.
 - **Manual QA:** real tablets, throttled networks, RTL Arabic layout.
 
 ## 9. Deployment
 
 The current deployment is manual:
 
-- **Production server:** static files are served from `/var/www/games.aldoolab.com`.
+- **Static production server:** files are served from `/var/www/games.aldoolab.com`.
+- **Online server:** Colyseus + Express listens on `127.0.0.1:2567`; Nginx proxies `/api/online/`, `/matchmake/`, and `/colyseus/` on the same public origin. Templates live in `website/deploy/`.
 - **Public URL:** `https://games.aldoolab.com`.
-- **Release steps:** build with `npm run build`, copy `website/build/` to `/var/www/games.aldoolab.com`, and verify with `curl`.
+- **Release steps:** build with `npm run build`, copy `website/build/` to `/var/www/games.aldoolab.com`, restart the online systemd service when server code changes, and verify static and `/api/online/health` with `curl`.
 - **Detailed procedure:** see `DEPLOYMENT.md`.
 
 Future improvements remain as proposed in `FRAMEWORK.md`:
 
 - **Frontend:** automated static hosting on Vercel, Netlify, Cloudflare Pages, or GitHub Pages with HTTPS enforced.
-- **Backend:** Node.js/Colyseus on Railway, Render, Fly.io, or a VPS; Redis for scaling.
+- **Backend scaling:** Redis presence/driver and persistent room storage; rooms are currently in-memory on one VPS.
 - **Database:** Supabase PostgreSQL with row-level security and backups.
 
 ## 10. Security and Child-Safety Requirements

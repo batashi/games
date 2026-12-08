@@ -260,7 +260,33 @@ https://games.aldoolab.com
 
    Expected output: `HTTP 200` for both.
 
-### 7.3 Deployment Script
+### 7.3 Online Server (Gulf Trader)
+
+The browser uses the same public origin in production. Nginx proxies `/api/online/`, `/matchmake/`, and `/colyseus/` to Colyseus + Express on `127.0.0.1:2567`. Private human rooms are never publicly listed; the public Watch listing contains bot-only exhibitions and rooms already joined by the current device.
+
+1. Install dependencies and run all gates. `npm run e2e` automatically starts both the online server and the production preview.
+2. Install the service and enable it:
+   ```bash
+   cp /root/games/website/deploy/sahara-play-online.service /etc/systemd/system/sahara-play-online.service
+   systemctl daemon-reload
+   systemctl enable --now sahara-play-online
+   ```
+3. Copy the locations inside `website/deploy/nginx-online-locations.conf` into the existing HTTPS `server` block in `/etc/nginx/conf.d/games.aldoolab.com.conf`, then validate and reload:
+   ```bash
+   nginx -t
+   systemctl reload nginx
+   ```
+4. Verify:
+   ```bash
+   systemctl status sahara-play-online --no-pager
+   curl -sS https://games.aldoolab.com/api/online/health
+   ```
+
+Expected health response: `{"ok":true}`.
+
+For development, run `npm run server` alongside `npm run dev`; the client uses `http://localhost:2567`. To override the server in another environment, build with `VITE_MULTIPLAYER_URL=https://...`. Rooms and the catalog are in-memory on one VPS; server restarts clear them. Redis persistence/scaling is future work.
+
+### 7.4 Deployment Script
 
 For convenience, you can save this as `scripts/deploy.sh` (optional):
 

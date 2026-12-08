@@ -1,0 +1,17 @@
+[Unit]
+Description=Sahara Play Colyseus online server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/games/website
+Environment=NODE_ENV=production
+Environment=PORT=2567
+ExecStart=/usr/bin/node /root/games/website/node_modules/tsx/dist/cli.mjs server/index.ts
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
