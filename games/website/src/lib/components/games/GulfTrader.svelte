@@ -13,10 +13,14 @@
 	const V = GT_VISUAL;
 	const C = V.palette;
 
-	let game: any = null;
+	let game: any = $state(null);
 	let gs: any = $state(null);
 	let muted = $state(false);
 	let dismissedCardId = $state<string | null>(null);
+	let lobbyMode = $state<'local' | 'online' | 'onlineRoom'>('local');
+	let OnlineLobbyComponent: any = $state(null);
+	let onlineError = $state('');
+	let spectatorsAllowed = $state(true);
 
 	// Presentation-only motion: game rules and real positions stay synchronous.
 	let displayedDice = $state<[number, number]>([1, 1]);
@@ -129,8 +133,11 @@
 	// ---------------------------------------------------------------- derived
 	const players = $derived(gs?.players ?? []);
 	const phase = $derived(gs?.phase ?? 'lobby');
+	const onlineRoom = $derived(lobbyMode === 'onlineRoom');
+	const isSpectator = $derived(onlineRoom && game?.isSpectator === true);
+	const canConfigureLobby = $derived(!onlineRoom || game?.isHost === true);
 	const current = $derived(players.find((p: any) => p.seat === gs?.currentSeat));
-	const isHumanTurn = $derived(current && !current.isBot);
+	const isHumanTurn = $derived(current && !current.isBot && !isSpectator);
 	const pendingProp = $derived(gs?.pendingPurchase ? PROPERTY_BY_ID[gs.pendingPurchase] : null);
 	const visibleCard = $derived(
 		gs?.lastCard && gs.lastCard.id !== dismissedCardId ? gs.lastCard : null
@@ -159,7 +166,7 @@
 
 	// Full-family properties offered in the end-of-turn building panel.
 	const buildOptions = $derived(() => {
-		if (!gs || phase !== 'awaitEndTurn' || !current || current.isBot) return [];
+		if (!gs || phase !== 'awaitEndTurn' || !current || current.isBot || isSpectator) return [];
 		return current.properties
 			.filter((id: string) => {
 				const prop = PROPERTY_BY_ID[id];
@@ -231,6 +238,33 @@
 		game.setMuted(muted);
 	}
 
+	async function showOnlineLobby() {
+		onlineError = '';
+		lobbyMode = 'online';
+		if (!OnlineLobbyComponent) {
+			const module = await import('$lib/components/games/GulfTraderOnlineLobby.svelte');
+			OnlineLobbyComponent = module.default;
+		}
+	}
+
+	function enterOnlineGame(onlineGame: any) {
+		game?.dispose();
+		clearAnimationTimers();
+		displayedPositions = {};
+		game = onlineGame;
+		lobbyMode = 'onlineRoom';
+		game.setOnChange((s: any) => {
+			gs = s;
+			syncTokenPositions(s);
+		});
+		game.setMuted(muted);
+	}
+
+	function leaveOnlineRoom() {
+		newGame();
+		void showOnlineLobby();
+	}
+
 	onMount(async () => {
 		const module = await import('$lib/games/gulf-trader/GulfTraderGame');
 		GameClass = module.GulfTraderGame;
@@ -267,20 +301,40 @@
 				<p class="text-sm mt-1" style="color: {C.tileMuted};">اشترِ، طوّر، واجمع الرسوم — وكن أغنى تاجر!</p>
 			</div>
 
+			{#if lobbyMode === 'online'}
+				<OnlineLobbyComponent
+					onEnter={enterOnlineGame}
+					onBack={() => (lobbyMode = 'local')}
+					onError={(message: string) => (onlineError = message)}
+				/>
+			{:else}
+				<div class="flex flex-wrap justify-center gap-2">
+					{#if onlineRoom}
+						<span class="px-3 py-2 rounded-xl text-xs font-bold" style="background: {C.panel}; color: {C.gold};">
+							🌍 دعوة: <span data-testid="invite-code">{game.roomInviteCode}</span>
+						</span>
+						<button type="button" data-online="leave-room" class="px-3 py-2 rounded-xl text-xs" style="background: {C.panel}; color: {C.tileText};" onclick={leaveOnlineRoom}>الغرف</button>
+					{:else}
+						<button type="button" data-lobby="online" class="px-4 py-2 rounded-xl font-bold text-sm" style="background: {C.card}; color: #171A26;" onclick={showOnlineLobby}>🌍 اللعب والمشاهدة أونلاين</button>
+					{/if}
+				</div>
+
 			<!-- Mode toggle -->
 			<div class="flex gap-2 p-1 rounded-2xl" style="background: {C.panel};">
 				<button
 					type="button"
-					class="px-4 py-2 rounded-xl font-bold text-sm transition-colors"
+					class="px-4 py-2 rounded-xl font-bold text-sm transition-colors disabled:opacity-40"
 					style="background: {gs.mode === 'quick' ? C.gold : 'transparent'}; color: {gs.mode === 'quick' ? '#171A26' : C.tileMuted};"
+					disabled={!canConfigureLobby}
 					onclick={() => game.setMode('quick')}
 				>
 					⚡ سريعة (١٢ جولة)
 				</button>
 				<button
 					type="button"
-					class="px-4 py-2 rounded-xl font-bold text-sm transition-colors"
+					class="px-4 py-2 rounded-xl font-bold text-sm transition-colors disabled:opacity-40"
 					style="background: {gs.mode === 'classic' ? C.gold : 'transparent'}; color: {gs.mode === 'classic' ? '#171A26' : C.tileMuted};"
+					disabled={!canConfigureLobby}
 					onclick={() => game.setMode('classic')}
 				>
 					🏆 كلاسيكية (حتى الإفلاس)
@@ -295,14 +349,14 @@
 						data-seat={i}
 						class="rounded-2xl p-4 flex flex-col items-center gap-1 border-2 transition-transform active:scale-95 min-h-[88px]"
 						style="background: {C.panel}; border-color: {seat.kind === 'open' ? C.tileMuted : playerColor(i)}; opacity: {seat.kind === 'closed' ? 0.4 : 1};"
-						disabled={i === 0}
+						disabled={i === 0 || !canConfigureLobby}
 						onclick={() => game.cycleSeat(i)}
 					>
 						<span class="text-2xl">
 							{seat.kind === 'human' ? V.tokens[seat.token] : seat.kind === 'bot' ? '🤖' : seat.kind === 'open' ? '➕' : '🚫'}
 						</span>
 						<span class="font-bold text-sm" style="color: {C.tileText};">{seatLabel(seat)}</span>
-						{#if i > 0}
+						{#if i > 0 && canConfigureLobby}
 							<span class="text-[10px]" style="color: {C.tileMuted};">اضغط للتغيير</span>
 						{/if}
 					</button>
@@ -314,11 +368,30 @@
 				data-action="start-match"
 				class="px-8 py-3 rounded-2xl font-bold text-lg transition-transform active:scale-95 disabled:opacity-40"
 				style="background: {C.gold}; color: #171A26;"
-				disabled={activeSeats < 2}
+				disabled={activeSeats < 2 || !canConfigureLobby}
 				onclick={() => game.startMatch()}
 			>
 				🎲 ابدأ اللعبة
 			</button>
+			{#if onlineRoom && canConfigureLobby}
+				<button
+					type="button"
+					data-online="toggle-spectators"
+					class="px-3 py-1.5 rounded-xl text-xs"
+					style="background: {C.panel}; color: {C.tileText};"
+					onclick={() => {
+						spectatorsAllowed = !spectatorsAllowed;
+						game.setSpectators(spectatorsAllowed);
+					}}
+				>👁️ السماح بالمشاهدة: {spectatorsAllowed ? 'نعم' : 'لا'}</button>
+			{/if}
+		{/if}
+		{#if onlineRoom && isSpectator}
+			<div class="text-xs" style="color: {C.tileMuted};">👁️ أنت تشاهد هذه الغرفة فقط.</div>
+		{/if}
+		{#if onlineError}
+			<div role="alert" class="text-xs text-center" style="color: #FCA5A5;">{onlineError}</div>
+		{/if}
 		</div>
 
 	<!-- ============================================================ BOARD -->
@@ -349,6 +422,7 @@
 							data-action="back-to-lobby"
 							class="mt-2 px-5 py-2 rounded-xl font-bold text-sm"
 							style="background: {C.gold}; color: #171A26;"
+							disabled={isSpectator || (onlineRoom && !canConfigureLobby)}
 							onclick={() => game.backToLobby()}
 						>
 							🔄 العب مجدداً
@@ -363,6 +437,9 @@
 							<span class="font-bold text-sm" style="color: {C.tileText};">{current?.nickname}</span>
 							{#if current?.isBot}<span class="text-xs">🤖</span>{/if}
 						</div>
+						{#if isSpectator}
+							<div data-testid="spectator-mode" class="text-[10px] font-bold" style="color: {C.card};">👁️ مشاهدة مباشرة</div>
+						{/if}
 
 						<!-- Dice -->
 						<div class="flex gap-2 my-1" data-testid="dice" data-rolling={rollingDice}>

@@ -22,10 +22,18 @@ export default defineConfig({
 			use: { ...devices['Desktop Chrome'] }
 		}
 	],
-	webServer: {
-		command: 'npm run build && npm run preview',
-		url: 'http://localhost:4173',
-		reuseExistingServer: !process.env.CI,
-		timeout: 120 * 1000
-	}
+	webServer: [
+		{
+			command: 'npm run server',
+			url: 'http://localhost:2567/api/online/health',
+			reuseExistingServer: !process.env.CI,
+			timeout: 120 * 1000
+		},
+		{
+			command: 'VITE_MULTIPLAYER_URL=http://localhost:2567 npm run build && npm run preview',
+			url: 'http://localhost:4173',
+			reuseExistingServer: !process.env.CI,
+			timeout: 120 * 1000
+		}
+	]
 });
