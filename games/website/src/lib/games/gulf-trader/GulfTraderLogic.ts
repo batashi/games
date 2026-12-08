@@ -1,12 +1,12 @@
 /**
- * GulfTraderLogic — pure game rules for Gulf Trader / تاجر الخليج (GDD-10 v1.4).
+ * GulfTraderLogic — pure game rules for Gulf Trader / تاجر الخليج (GDD-10 v1.5).
  * No rendering imports, no timers — fully synchronous and unit-testable.
  * Board, economy, cards, upgrades, bankruptcy, quick/classic modes,
  * lobby seats (human / bot / open) and bot personalities per GDD.
  */
 
 export type Family = 'pearl' | 'oasis' | 'frankincense' | 'fort';
-export type SpaceKind = 'port' | 'property' | 'card' | 'jail' | 'goToJail' | 'oasisRest';
+export type SpaceKind = 'port' | 'property' | 'card' | 'jail' | 'goToJail' | 'oasisRest' | 'fee';
 export type DeckKind = 'opportunity' | 'community';
 export type BotPersonality = 'qasim' | 'mariam' | 'salem';
 export type TokenKind = 'camel' | 'dhow' | 'falcon' | 'palm';
@@ -38,6 +38,7 @@ export interface BoardSpace {
 	kind: SpaceKind;
 	propertyId?: string;
 	deck?: DeckKind;
+	feeAmount?: number;
 	nameAr: string;
 	nameEn: string;
 }
@@ -46,23 +47,23 @@ const PROPS: Array<[string, Family, string, string, number, number, number]> = [
 	// Pearl Diving (الغوص) — bottom side, cheapest family.
 	['pearl-bank', 'pearl', 'مصرف اللؤلؤ', 'Pearl Bank', 60, 6, 1],
 	['divers-rest', 'pearl', 'راحة الغواص', "Diver's Rest", 70, 7, 2],
-	['oyster-dock', 'pearl', 'رصيف المحار', 'Oyster Dock', 85, 9, 3],
-	['captains-berth', 'pearl', 'مرسى النوخذة', "Captain's Berth", 100, 12, 4],
+	['oyster-dock', 'pearl', 'رصيف المحار', 'Oyster Dock', 85, 9, 4],
+	['captains-berth', 'pearl', 'مرسى النوخذة', "Captain's Berth", 100, 12, 6],
 	// Oasis & Dates (الواحة) — right side.
-	['palm-grove', 'oasis', 'بستان النخيل', 'Palm Grove', 100, 10, 7],
-	['date-press', 'oasis', 'معصرة التمر', 'Date Press', 115, 12, 8],
-	['well-house', 'oasis', 'بيت البئر', 'Well House', 130, 14, 9],
-	['caravanserai', 'oasis', 'خان القوافل', 'Caravanserai', 140, 16, 10],
+	['palm-grove', 'oasis', 'بستان النخيل', 'Palm Grove', 100, 10, 8],
+	['date-press', 'oasis', 'معصرة التمر', 'Date Press', 115, 12, 9],
+	['well-house', 'oasis', 'بيت البئر', 'Well House', 130, 14, 12],
+	['caravanserai', 'oasis', 'خان القوافل', 'Caravanserai', 140, 16, 13],
 	// Frankincense Trade (اللبان) — top side.
-	['resin-field', 'frankincense', 'حقل اللبان', 'Resin Field', 140, 14, 13],
-	['drying-yard', 'frankincense', 'ساحة التجفيف', 'Drying Yard', 150, 15, 14],
-	['packers-stall', 'frankincense', 'بسطة التعبئة', "Packer's Stall", 165, 17, 15],
-	['incense-road', 'frankincense', 'طريق البخور', 'Incense Road', 180, 20, 16],
+	['resin-field', 'frankincense', 'حقل اللبان', 'Resin Field', 140, 14, 15],
+	['drying-yard', 'frankincense', 'ساحة التجفيف', 'Drying Yard', 150, 15, 16],
+	['packers-stall', 'frankincense', 'بسطة التعبئة', "Packer's Stall", 165, 17, 18],
+	['incense-road', 'frankincense', 'طريق البخور', 'Incense Road', 180, 20, 20],
 	// Fort & Sea (القلعة) — left side, most expensive family.
-	['watchtower', 'fort', 'برج المراقبة', 'Watchtower', 180, 20, 19],
-	['fort-gate', 'fort', 'بوابة القلعة', 'Fort Gate', 200, 23, 20],
-	['harbor-chain', 'fort', 'سلسلة الميناء', 'Harbor Chain', 220, 26, 21],
-	['governors-quay', 'fort', 'رصيف الحاكم', "Governor's Quay", 240, 30, 22]
+	['watchtower', 'fort', 'برج المراقبة', 'Watchtower', 180, 20, 22],
+	['fort-gate', 'fort', 'بوابة القلعة', 'Fort Gate', 200, 23, 24],
+	['harbor-chain', 'fort', 'سلسلة الميناء', 'Harbor Chain', 220, 26, 26],
+	['governors-quay', 'fort', 'رصيف الحاكم', "Governor's Quay", 240, 30, 27]
 ];
 
 export const PROPERTIES: PropertyDef[] = PROPS.map(
@@ -82,22 +83,26 @@ export const PROPERTY_BY_ID: Record<string, PropertyDef> = Object.fromEntries(
 );
 
 export const UPGRADE_TIERS = [
-	{ tier: 1, nameAr: 'بسطة', nameEn: 'Stall', cost: 50, multiplier: 2 },
-	{ tier: 2, nameAr: 'دكان', nameEn: 'Shop', cost: 100, multiplier: 4 },
+	{ tier: 1, nameAr: 'بيت', nameEn: 'House', cost: 50, multiplier: 2 },
+	{ tier: 2, nameAr: 'فرع', nameEn: 'Branch', cost: 100, multiplier: 4 },
 	{ tier: 3, nameAr: 'سوق', nameEn: 'Souq', cost: 150, multiplier: 7 }
 ] as const;
 
-export const BOARD_SIZE = 24;
+export const BOARD_SIZE = 28;
 
 export const BOARD: BoardSpace[] = Array.from({ length: BOARD_SIZE }, (_, index) => {
 	if (index === 0) return { index, kind: 'port', nameAr: 'الميناء', nameEn: 'The Port' };
+	if (index === 3) return { index, kind: 'card', deck: 'community', nameAr: 'بطاقة مساعدة', nameEn: 'Community' };
 	if (index === 5) return { index, kind: 'card', deck: 'opportunity', nameAr: 'بطاقة فرصة', nameEn: 'Opportunity' };
-	if (index === 6) return { index, kind: 'jail', nameAr: 'السجن', nameEn: 'Jail (Just Visiting)' };
+	if (index === 7) return { index, kind: 'jail', nameAr: 'السجن', nameEn: 'Jail (Just Visiting)' };
+	if (index === 10) return { index, kind: 'fee', feeAmount: 50, nameAr: 'إصلاح الطريق', nameEn: 'Road Repairs' };
 	if (index === 11) return { index, kind: 'card', deck: 'community', nameAr: 'بطاقة مساعدة', nameEn: 'Community' };
-	if (index === 12) return { index, kind: 'goToJail', nameAr: 'اذهب إلى السجن', nameEn: 'Go to Jail' };
+	if (index === 14) return { index, kind: 'goToJail', nameAr: 'اذهب إلى السجن', nameEn: 'Go to Jail' };
 	if (index === 17) return { index, kind: 'card', deck: 'opportunity', nameAr: 'بطاقة فرصة', nameEn: 'Opportunity' };
-	if (index === 18) return { index, kind: 'oasisRest', nameAr: 'واحة الراحة', nameEn: 'Oasis Rest' };
-	if (index === 23) return { index, kind: 'card', deck: 'community', nameAr: 'بطاقة مساعدة', nameEn: 'Community' };
+	if (index === 19) return { index, kind: 'fee', feeAmount: 75, nameAr: 'رسوم السوق', nameEn: 'Market Fee' };
+	if (index === 21) return { index, kind: 'oasisRest', nameAr: 'واحة الراحة', nameEn: 'Oasis Rest' };
+	if (index === 23) return { index, kind: 'card', deck: 'opportunity', nameAr: 'بطاقة فرصة', nameEn: 'Opportunity' };
+	if (index === 25) return { index, kind: 'card', deck: 'community', nameAr: 'بطاقة مساعدة', nameEn: 'Community' };
 	const prop = PROPERTIES.find((p) => p.boardIndex === index);
 	if (!prop) throw new Error(`No property for board index ${index}`);
 	return { index, kind: 'property', propertyId: prop.id, nameAr: prop.nameAr, nameEn: prop.nameEn };
@@ -297,6 +302,7 @@ export type GulfTraderEvent =
 	| { type: 'upgrade'; seat: number; propertyId: string; tier: number }
 	| { type: 'card'; seat: number; card: MajlisCard }
 	| { type: 'goToJail'; seat: number }
+	| { type: 'boardFee'; seat: number; amount: number }
 	| { type: 'caravanProfit'; seat: number; amount: number }
 	| { type: 'auctionStart'; propertyId: string }
 	| { type: 'auctionBid'; seat: number; amount: number }
@@ -587,12 +593,23 @@ export class GulfTraderLogic {
 				this.finishResolution(fromDice);
 				return;
 			case 'goToJail': {
-				this.movePlayerTo(player, 6, space.index, false);
+				this.movePlayerTo(player, 7, space.index, false);
 				player.skipTurns = 1;
 				this.doublesStreak = 0; // Going to jail always ends the roll sequence.
 				this.pushFeed(`${player.nickname} دخل السجن! 🚔`);
 				this.event({ type: 'goToJail', seat: player.seat });
 				this.finishResolution(false);
+				return;
+			}
+			case 'fee': {
+				const amount = space.feeAmount ?? 0;
+				this.payDebt(player, amount, null);
+				if (!player.eliminated) {
+					this.pushFeed(`${player.nickname} دفع ${amount} ريالاً: ${space.nameAr}`);
+					this.event({ type: 'boardFee', seat: player.seat, amount });
+				}
+				if (this.phase === 'over') return;
+				this.finishResolution(fromDice);
 				return;
 			}
 			case 'card': {
@@ -840,8 +857,8 @@ export class GulfTraderLogic {
 			}
 			case 'moveToOasisRest': {
 				const from = player.position;
-				const dist = (18 - from + BOARD_SIZE) % BOARD_SIZE;
-				if (dist > 0) this.movePlayerTo(player, 18, from);
+				const dist = (21 - from + BOARD_SIZE) % BOARD_SIZE;
+				if (dist > 0) this.movePlayerTo(player, 21, from);
 				break;
 			}
 			case 'shield':

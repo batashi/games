@@ -91,6 +91,16 @@ function skipAndPass(h: Harness): void {
 	}
 }
 
+/** Focused fixture for upgrade rules; avoids a long, unrelated dice journey. */
+function grantProperty(h: Harness, seat: number, propId: string): void {
+	const internal = h.logic as unknown as {
+		owners: Record<string, number>;
+		players: Array<{ seat: number; properties: string[] }>;
+	};
+	internal.owners[propId] = seat;
+	internal.players.find((p) => p.seat === seat)!.properties.push(propId);
+}
+
 describe('GulfTraderLogic — lobby', () => {
 	it('requires at least 2 active seats to start', () => {
 		const { logic } = makeGame({ seats: [human('أحمد', 'camel'), CLOSED, CLOSED, CLOSED] });
@@ -137,10 +147,10 @@ describe('GulfTraderLogic — movement & purchases', () => {
 	});
 
 	it('rolls, moves, and offers an unowned property for purchase', () => {
-		h.r.roll(1, 2); // 0 -> 3 (oyster-dock)
+		h.r.roll(1, 3); // 0 -> 4 (oyster-dock)
 		h.logic.rollDice();
 		const s = h.state();
-		expect(s.players[0].position).toBe(3);
+		expect(s.players[0].position).toBe(4);
 		expect(s.phase).toBe('awaitPurchase');
 		expect(s.pendingPurchase).toBe('oyster-dock');
 		expect(h.events.some((e) => e.type === 'roll')).toBe(true);
@@ -148,7 +158,7 @@ describe('GulfTraderLogic — movement & purchases', () => {
 	});
 
 	it('purchase deducts money and records ownership', () => {
-		h.r.roll(1, 2);
+		h.r.roll(1, 3);
 		h.logic.rollDice();
 		expect(h.logic.purchaseProperty()).toBe(true);
 		const s = h.state();
@@ -158,7 +168,7 @@ describe('GulfTraderLogic — movement & purchases', () => {
 	});
 
 	it('declining opens an auction and everyone can pass', () => {
-		h.r.roll(1, 2);
+		h.r.roll(1, 3);
 		h.logic.rollDice();
 		h.logic.skipPurchase();
 		expect(h.state().phase).toBe('auction');
@@ -172,7 +182,7 @@ describe('GulfTraderLogic — movement & purchases', () => {
 	it('cannot buy without enough money', () => {
 		const g = makeGame({ startingMoney: 100 });
 		g.logic.startMatch();
-		g.r.roll(6, 4); // caravanserai costs 140
+		g.r.roll(5, 4); // date-press costs 115
 		g.logic.rollDice();
 		expect(g.logic.purchaseProperty()).toBe(false);
 		expect(g.state().phase).toBe('awaitPurchase');
@@ -186,22 +196,25 @@ describe('GulfTraderLogic — movement & purchases', () => {
 			if (h.state().phase === 'awaitEndTurn') h.logic.endTurn();
 		};
 		turn(3, 2); // P1: 0 -> 5 opportunity (+50)
-		turn(1, 2); // P2: 0 -> 3, decline and pass auction
-		turn(6, 5); // P1: 5 -> 16 incense-road, decline and pass auction
-		turn(1, 2); // P2: 3 -> 6 jail (just visiting)
-		h.r.roll(6, 5); // P1: 16 -> 3, wrapping past the port
+		turn(1, 3); // P2: 0 -> 4, decline and pass auction
+		turn(6, 5); // P1: 5 -> 16 drying-yard, decline and pass auction
+		turn(1, 2); // P2: 4 -> 6 captains-berth, decline and pass auction
+		turn(6, 5); // P1: 16 -> 27 governors-quay, decline and pass auction
+		turn(1, 2); // P2: 6 -> 8 palm-grove, decline and pass auction
+		h.r.roll(1, 2); // P1: 27 -> 2, wrapping past the port
 		h.logic.rollDice();
 		const s = h.state();
-		expect(s.players[0].position).toBe(3);
+		expect(s.players[0].position).toBe(2);
 		expect(s.players[0].money).toBe(600 + 50 + 200);
 		expect(h.events.some((e) => e.type === 'caravanProfit')).toBe(true);
 	});
 
 	it('doubles grant an extra roll', () => {
-		h.r.roll(3, 3); // -> 6 jail (just visiting)
+		h.r.roll(3, 3); // -> 6 captains-berth
 		h.logic.rollDice();
+		h.logic.purchaseProperty();
 		expect(h.state().phase).toBe('awaitRoll');
-		h.r.roll(1, 2); // 6 -> 9 well-house
+		h.r.roll(1, 2); // 6 -> 9 date-press
 		h.logic.rollDice();
 		skipAndPass(h);
 		expect(h.state().phase).toBe('awaitEndTurn');
@@ -214,11 +227,11 @@ describe('GulfTraderLogic — fees', () => {
 			seats: [human('أحمد', 'camel'), { kind: 'bot', personality: 'mariam' }, CLOSED, CLOSED]
 		});
 		h.logic.startMatch();
-		h.r.roll(1, 2); // human -> 3 oyster-dock
+		h.r.roll(1, 3); // human -> 4 oyster-dock
 		h.logic.rollDice();
 		h.logic.purchaseProperty(); // human 515
 		h.logic.endTurn();
-		h.r.roll(1, 2); // bot -> 3, pays fee 9
+		h.r.roll(1, 3); // bot -> 4, pays fee 9
 		runBots(h.logic);
 		const s = h.state();
 		expect(s.players[1].money).toBe(600 - 9);
@@ -243,7 +256,7 @@ describe('GulfTraderLogic — special spaces', () => {
 	it('community card: majlis dates collects 20 from each player', () => {
 		const h = makeGame();
 		h.logic.startMatch();
-		h.r.roll(6, 5); // 0 -> 11 community
+		h.r.roll(1, 2); // 0 -> 3 community
 		h.logic.rollDice();
 		const s = h.state();
 		expect(s.lastCard?.id).toBe('com-majlis-dates');
@@ -252,12 +265,26 @@ describe('GulfTraderLogic — special spaces', () => {
 		expect(s.phase).toBe('awaitEndTurn');
 	});
 
+	it('road-repairs space charges its fixed 50-riyal fee', () => {
+		const h = makeGame();
+		h.logic.startMatch();
+		h.r.roll(6, 4); // 0 -> 10 road repairs
+		h.logic.rollDice();
+		expect(h.state().players[0].money).toBe(550);
+		expect(h.state().phase).toBe('awaitEndTurn');
+		expect(h.events.some((e) => e.type === 'boardFee' && e.amount === 50)).toBe(true);
+	});
+
 	it('go-to-jail moves to jail without port profit and skips the next turn', () => {
 		const h = makeGame();
 		h.logic.startMatch();
-		h.r.roll(6, 6); // P1: 0 -> 12 go-to-jail, then 6
+		h.r.roll(6, 6); // P1: 0 -> 12 well-house; decline the property
 		h.logic.rollDice();
-		expect(h.state().players[0].position).toBe(6);
+		skipAndPass(h);
+		expect(h.state().phase).toBe('awaitRoll'); // doubles
+		h.r.roll(1, 1); // P1: 12 -> 14 go-to-jail, then 7
+		h.logic.rollDice();
+		expect(h.state().players[0].position).toBe(7);
 		expect(h.state().players[0].money).toBe(600);
 		expect(h.state().players[0].skipTurns).toBe(1);
 		expect(h.state().phase).toBe('awaitEndTurn');
@@ -265,7 +292,7 @@ describe('GulfTraderLogic — special spaces', () => {
 		expect(h.events.some((e) => e.type === 'caravanProfit')).toBe(false);
 		h.logic.endTurn();
 		// P2 normal turn.
-		h.r.roll(1, 2); // P2: 0 -> 3
+		h.r.roll(1, 3); // P2: 0 -> 4
 		h.logic.rollDice();
 		skipAndPass(h);
 		h.logic.endTurn();
@@ -278,54 +305,30 @@ describe('GulfTraderLogic — special spaces', () => {
 });
 
 describe('GulfTraderLogic — upgrades', () => {
-	it('gates upgrades behind full-family ownership and scales the fee', () => {
+	it('allows houses and branches only after the full family is owned', () => {
 		const h = makeGame();
 		h.logic.startMatch();
-
-		const turn = (
-			rolls: Array<[number, number]>,
-			actions: Array<'buy' | 'skip'> = []
-		): void => {
-			let actionIdx = 0;
-			for (const [a, b] of rolls) {
-				h.r.roll(a, b);
-				h.logic.rollDice();
-				if (h.state().phase === 'awaitPurchase') {
-					if (actions[actionIdx++] === 'buy') h.logic.purchaseProperty();
-					else skipAndPass(h);
-				}
-			}
-			if (h.state().phase === 'awaitEndTurn') h.logic.endTurn();
-		};
-
-		// P1 buys divers-rest and captains-berth using two doubles.
-		turn([[1, 1], [1, 1], [1, 2]], ['buy', 'buy', 'skip']); // 0 -> 2 -> 4 -> 7
-		expect(h.logic.canUpgrade(0, 'divers-rest')).toBe(false); // family incomplete
-		turn([[1, 2]], ['skip']); // P2: 0 -> 3
-		turn([[1, 2]], ['skip']); // P1: 7 -> 10
-		turn([[1, 2]], ['skip']); // P2: 3 -> 6 (just visiting)
-		turn([[1, 2]], ['skip']); // P1: 10 -> 13
-		turn([[1, 2]], ['skip']); // P2: 6 -> 9
-		turn([[1, 2]], ['skip']); // P1: 13 -> 16
-		turn([[1, 2]]); // P2: 9 -> 12 go-to-jail; their next turn is skipped
-		turn([[5, 4]], ['buy']); // P1: 16 -> 1 pearl-bank (+200 port)
-		// P2 is skipped automatically. P1 buys oyster-dock to complete the family.
-		h.r.roll(1, 1); // P1: 1 -> 3 oyster-dock (doubles)
+		h.r.roll(4, 3); // 0 -> 7 jail (just visiting), reaching awaitEndTurn
 		h.logic.rollDice();
-		h.logic.purchaseProperty();
-		h.r.roll(1, 2); // P1: 3 -> 6 jail (just visiting), ending the roll sequence
-		h.logic.rollDice();
+		grantProperty(h, 0, 'pearl-bank');
+		grantProperty(h, 0, 'divers-rest');
+		grantProperty(h, 0, 'captains-berth');
+		expect(h.logic.canUpgrade(0, 'oyster-dock')).toBe(false); // family incomplete
+		grantProperty(h, 0, 'oyster-dock');
 
-		const s = h.state();
-		expect(s.phase).toBe('awaitEndTurn');
 		expect(h.logic.ownsFamily(0, 'pearl')).toBe(true);
 		expect(h.logic.canUpgrade(0, 'oyster-dock')).toBe(true);
 		expect(h.logic.canUpgrade(0, 'palm-grove')).toBe(false); // not owned
 		expect(h.logic.canUpgrade(1, 'oyster-dock')).toBe(false); // not the owner
-		expect(h.logic.upgradeProperty('oyster-dock')).toBe(true);
+		expect(h.logic.upgradeProperty('oyster-dock')).toBe(true); // house
 		expect(h.state().players[0].upgrades['oyster-dock']).toBe(1);
-		expect(h.logic.getFee('oyster-dock')).toBe(9 * 2); // stall doubles the fee
-		expect(h.events.some((e) => e.type === 'upgrade' && e.seat === 0)).toBe(true);
+		expect(h.state().players[0].money).toBe(550);
+		expect(h.logic.getFee('oyster-dock')).toBe(9 * 2);
+		expect(h.logic.upgradeProperty('oyster-dock')).toBe(true); // branch
+		expect(h.state().players[0].upgrades['oyster-dock']).toBe(2);
+		expect(h.state().players[0].money).toBe(450);
+		expect(h.logic.getFee('oyster-dock')).toBe(9 * 4);
+		expect(h.events.filter((e) => e.type === 'upgrade' && e.seat === 0)).toHaveLength(2);
 	});
 });
 
@@ -351,19 +354,19 @@ describe('GulfTraderLogic — bankruptcy (reversed shuffle: first opp card = +75
 		const h = makeGame({ startingMoney: 100 }, 0);
 		h.logic.startMatch();
 		h.r.setFallback(0.4);
-		h.r.roll(6, 5); // P1: 0 -> 11 community #1 (well-repair -> oasis 18)
+		h.r.roll(1, 2); // P1: 0 -> 3 community #1 (well-repair -> oasis 21)
 		h.logic.rollDice();
-		expect(h.state().players[0].position).toBe(18);
+		expect(h.state().players[0].position).toBe(21);
 		h.logic.endTurn();
-		h.r.roll(1, 2); // P2: 0 -> 3 oyster-dock (85) buy -> 15
+		h.r.roll(1, 3); // P2: 0 -> 4 oyster-dock (85) buy -> 15
 		h.logic.rollDice();
 		h.logic.purchaseProperty();
 		h.logic.endTurn();
-		h.r.roll(1, 2); // P1: 18 -> 20 fort-gate; decline and pass auction
+		h.r.roll(1, 2); // P1: 21 -> 24 fort-gate; decline and pass auction
 		h.logic.rollDice();
 		skipAndPass(h);
 		h.logic.endTurn();
-		h.r.roll(5, 3); // P2: 3 -> 11 community #2 (fort-gate -30)
+		h.r.roll(4, 3); // P2: 4 -> 11 community #2 (fort-gate -30)
 		h.logic.rollDice();
 		h.logic.endTurn();
 
@@ -381,7 +384,7 @@ describe('GulfTraderLogic — auction', () => {
 	it('runs a bid war for a declined property and sells to the highest bidder', () => {
 		const h = makeGame();
 		h.logic.startMatch();
-		h.r.roll(1, 2); // 0 -> 3 oyster-dock
+		h.r.roll(1, 3); // 0 -> 4 oyster-dock
 		h.logic.rollDice();
 		h.logic.skipPurchase();
 		expect(h.state().phase).toBe('auction');
@@ -403,7 +406,7 @@ describe('GulfTraderLogic — auction', () => {
 	it('leaves the declined property unsold when everyone passes', () => {
 		const h = makeGame();
 		h.logic.startMatch();
-		h.r.roll(1, 2);
+		h.r.roll(1, 3);
 		h.logic.rollDice();
 		h.logic.skipPurchase();
 		h.logic.passBid();
@@ -421,18 +424,17 @@ describe('GulfTraderLogic — bots', () => {
 			seats: [{ kind: 'bot', personality: 'qasim' }, human('أحمد', 'camel'), CLOSED, CLOSED]
 		});
 		h.logic.startMatch();
-		h.r.roll(6, 4); // bot (seat 0) -> 10 caravanserai (140)
+		h.r.roll(6, 6); // bot (seat 0) -> 12 well-house (130)
 		runBots(h.logic);
 		expect(h.state().phase).toBe('auction');
-		expect(h.state().auction?.propertyId).toBe('caravanserai');
+		expect(h.state().auction?.propertyId).toBe('well-house');
 		expect(h.state().auction?.currentBid).toBe(10);
-		expect(h.state().owners['caravanserai']).toBeUndefined();
+		expect(h.state().owners['well-house']).toBeUndefined();
 		expect(h.state().players[0].money).toBe(600);
 		h.logic.passBid(); // human passes; Qasim wins the 10-riyal bid
-		runBots(h.logic);
-		expect(h.state().owners['caravanserai']).toBe(0);
+		expect(h.state().owners['well-house']).toBe(0);
 		expect(h.state().players[0].money).toBe(590);
-		expect(h.state().currentSeat).toBe(1);
+		expect(h.state().phase).toBe('awaitRoll'); // doubles grant another roll
 	});
 
 	it('mariam buys aggressively', () => {
@@ -440,10 +442,10 @@ describe('GulfTraderLogic — bots', () => {
 			seats: [{ kind: 'bot', personality: 'mariam' }, human('أحمد', 'camel'), CLOSED, CLOSED]
 		});
 		h.logic.startMatch();
-		h.r.roll(6, 4);
+		h.r.roll(5, 4);
 		runBots(h.logic);
-		expect(h.state().owners['caravanserai']).toBe(0);
-		expect(h.state().players[0].money).toBe(460);
+		expect(h.state().owners['date-press']).toBe(0);
+		expect(h.state().players[0].money).toBe(485);
 	});
 
 	it('never buys or bids into bankruptcy', () => {
@@ -454,13 +456,13 @@ describe('GulfTraderLogic — bots', () => {
 			}
 		);
 		h.logic.startMatch();
-		h.r.roll(6, 4); // caravanserai costs 140 > 100, so Mariam declines
+		h.r.roll(5, 4); // date-press costs 115 > 100, so Mariam declines
 		runBots(h.logic);
 		expect(h.state().phase).toBe('auction');
 		h.logic.passBid();
 		runBots(h.logic);
 		const s = h.state();
-		expect(s.owners['caravanserai']).toBe(0);
+		expect(s.owners['date-press']).toBe(0);
 		expect(s.players[0].money).toBe(90);
 		expect(s.players[0].money).toBeGreaterThanOrEqual(0);
 	});
@@ -511,14 +513,22 @@ describe('GulfTraderLogic — game end', () => {
 });
 
 describe('GulfTraderLogic — board data integrity', () => {
-	it('has 24 spaces, four fixed corners, and 16 properties matching the GDD', () => {
-		expect(BOARD).toHaveLength(24);
+	it('has 28 spaces, standard card distribution, four corners, and 16 properties', () => {
+		expect(BOARD).toHaveLength(28);
 		expect(PROPERTIES).toHaveLength(16);
 		expect(BOARD[0].kind).toBe('port');
-		expect(BOARD[6].kind).toBe('jail');
-		expect(BOARD[12].kind).toBe('goToJail');
-		expect(BOARD[18].kind).toBe('oasisRest');
-		expect(BOARD.filter((s) => s.kind === 'card').map((s) => s.index)).toEqual([5, 11, 17, 23]);
+		expect(BOARD[7].kind).toBe('jail');
+		expect(BOARD[14].kind).toBe('goToJail');
+		expect(BOARD[21].kind).toBe('oasisRest');
+		const cards = BOARD.filter((s) => s.kind === 'card');
+		expect(cards.map((s) => s.index)).toEqual([3, 5, 11, 17, 23, 25]);
+		expect(cards.filter((s) => s.deck === 'opportunity')).toHaveLength(3);
+		expect(cards.filter((s) => s.deck === 'community')).toHaveLength(3);
+		const sideCardCounts = [[0, 7], [7, 14], [14, 21], [21, 28]].map(([start, end]) =>
+			BOARD.slice(start + 1, end).filter((s) => s.kind === 'card').length
+		);
+		expect(sideCardCounts).toEqual([2, 1, 1, 2]);
+		expect(BOARD.filter((s) => s.kind === 'fee').map((s) => s.index)).toEqual([10, 19]);
 		expect(BOARD.filter((s) => s.kind === 'property')).toHaveLength(16);
 		for (const p of PROPERTIES) {
 			expect(BOARD[p.boardIndex].propertyId).toBe(p.id);
