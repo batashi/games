@@ -30,7 +30,7 @@ export default defineConfig({
 			timeout: 120 * 1000
 		},
 		{
-			command: 'VITE_MULTIPLAYER_URL=http://localhost:2567 npm run build && npm run preview',
+			command: 'npm run build && npm run preview',
 			url: 'http://localhost:4173',
 			reuseExistingServer: !process.env.CI,
 			timeout: 120 * 1000

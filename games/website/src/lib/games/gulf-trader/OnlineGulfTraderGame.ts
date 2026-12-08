@@ -13,7 +13,9 @@ const ROOM_STORAGE = 'gulf-trader-room-invites';
 
 function endpoint(): string {
 	if (import.meta.env.VITE_MULTIPLAYER_URL) return import.meta.env.VITE_MULTIPLAYER_URL;
-	if (import.meta.env.DEV) return 'http://localhost:2567';
+	if (import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+		return 'http://localhost:2567';
+	}
 	return `${window.location.protocol}//${window.location.host}`;
 }
 
