@@ -535,6 +535,14 @@ export class GulfTraderLogic {
 		return true;
 	}
 
+	/** Presence flag for online seats; does not alter turn order or ownership. */
+	setConnected(seat: number, connected: boolean): void {
+		const player = this.players.find((p) => p.seat === seat);
+		if (!player || player.connected === connected) return;
+		player.connected = connected;
+		this.emit();
+	}
+
 	backToLobby(): void {
 		this.phase = 'lobby';
 		this.players = [];

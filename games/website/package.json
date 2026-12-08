@@ -5,10 +5,13 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
+		"server": "tsx server/index.ts",
+		"server:dev": "tsx watch server/index.ts",
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && npm run check:server",
+		"check:server": "tsc --noEmit -p server/tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "vitest run",
 		"test:watch": "vitest",
@@ -22,6 +25,8 @@
 		"@sveltejs/kit": "^2.63.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"@tailwindcss/vite": "^4.3.0",
+		"@types/cors": "^2.8.19",
+		"@types/express": "^5.0.3",
 		"@vitest/coverage-v8": "^4.1.10",
 		"svelte": "^5.56.1",
 		"svelte-check": "^4.6.0",
@@ -33,6 +38,13 @@
 	"dependencies": {
 		"@babylonjs/core": "^9.17.1",
 		"@babylonjs/gui": "^9.17.1",
-		"@babylonjs/loaders": "^9.18.0"
+		"@babylonjs/loaders": "^9.18.0",
+		"@colyseus/core": "0.18.12",
+		"@colyseus/schema": "5.0.52",
+		"@colyseus/sdk": "0.18.10",
+		"@colyseus/ws-transport": "0.18.5",
+		"cors": "^2.8.5",
+		"express": "^5.1.0",
+		"tsx": "^4.23.15"
 	}
 }
