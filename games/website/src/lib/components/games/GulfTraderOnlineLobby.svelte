@@ -22,7 +22,7 @@
 	let error = $state('');
 	let refreshTimer: ReturnType<typeof setInterval> | null = null;
 
-	const privateRooms = $derived(rooms.filter((room) => !room.publicExhibition));
+	const joinableRooms = $derived(rooms.filter((room) => !room.publicExhibition));
 	const watchableRooms = $derived(rooms.filter((room) => room.canWatch));
 
 	async function refresh() {
@@ -50,8 +50,8 @@
 		}
 	}
 
-	function createRoom() {
-		const options: OnlineGulfTraderOptions = { onError };
+	function createRoom(publicLobby = false) {
+		const options: OnlineGulfTraderOptions = { onError, publicLobby };
 		void run(() => OnlineGulfTraderGame.create(() => undefined, options));
 	}
 
@@ -95,14 +95,24 @@
 		</div>
 	</div>
 
-	<button
-		type="button"
-		data-online="create"
-		class="px-5 py-3 rounded-xl font-bold disabled:opacity-40"
-		style="background: #FFD166; color: #171A26;"
-		disabled={busy}
-		onclick={createRoom}
-	>➕ إنشاء غرفة خاصة</button>
+	<div class="grid grid-cols-2 gap-2">
+		<button
+			type="button"
+			data-online="create-public"
+			class="px-3 py-3 rounded-xl font-bold text-sm disabled:opacity-40"
+			style="background: #38BDF8; color: #171A26;"
+			disabled={busy}
+			onclick={() => createRoom(true)}
+		>🌍 غرفة عامة</button>
+		<button
+			type="button"
+			data-online="create"
+			class="px-3 py-3 rounded-xl font-bold text-sm disabled:opacity-40"
+			style="background: #FFD166; color: #171A26;"
+			disabled={busy}
+			onclick={() => createRoom(false)}
+		>🔒 غرفة خاصة</button>
+	</div>
 
 	<div class="rounded-xl p-3" style="background: #222839;">
 		<label for="gulf-invite" class="block text-xs font-bold mb-2" style="color: #F8FAFC;">لديك رمز دعوة؟</label>
@@ -128,15 +138,15 @@
 	{/if}
 
 	<div>
-		<h4 class="text-xs font-bold mb-2" style="color: #9AA3B8;">غرفك المتاحة</h4>
-		{#if privateRooms.length === 0}
-			<div class="text-xs text-center py-2" style="color: #9AA3B8;">لا توجد غرف مرتبطة بهذا الجهاز بعد.</div>
+		<h4 class="text-xs font-bold mb-2" style="color: #9AA3B8;">الغرف المتاحة</h4>
+		{#if joinableRooms.length === 0}
+			<div class="text-xs text-center py-2" style="color: #9AA3B8;">لا توجد غرف متاحة حالياً.</div>
 		{:else}
 			<div class="space-y-2">
-				{#each privateRooms as room (room.roomId)}
+				{#each joinableRooms as room (room.roomId)}
 					<div class="rounded-xl p-3 flex items-center justify-between gap-2" data-room-id={room.roomId} style="background: #222839;">
 						<div class="text-xs" style="color: #F8FAFC;">
-							<div class="font-bold">{room.mode === 'quick' ? '⚡ سريعة' : '🏆 كلاسيكية'} · {status(room)}</div>
+							<div class="font-bold">{room.publicLobby ? '🌍 عامة' : '🔒 خاصة'} · {room.mode === 'quick' ? '⚡ سريعة' : '🏆 كلاسيكية'} · {status(room)}</div>
 							<div style="color: #9AA3B8;">{room.openSeats} مقاعد مفتوحة · 👁️ {room.spectatorCount}</div>
 						</div>
 						<button type="button" data-online="open-room" class="px-3 py-2 rounded-lg text-xs font-bold" style="background: #FFD166; color: #171A26;" onclick={() => openRoom(room)}>
@@ -157,7 +167,7 @@
 				{#each watchableRooms as room (room.roomId)}
 					<div class="rounded-xl p-3 flex items-center justify-between gap-2" data-watch-room={room.roomId} style="background: #222839;">
 						<div class="text-xs" style="color: #F8FAFC;">
-							<div class="font-bold">{room.publicExhibition ? '🤖 مباراة استعراضية' : 'غرفة معروفة'} · {status(room)}</div>
+							<div class="font-bold">{room.publicExhibition ? '🤖 مباراة استعراضية' : room.publicLobby ? '🌍 مباراة عامة' : '🔒 غرفة معروفة'} · {status(room)}</div>
 							<div style="color: #9AA3B8;">👁️ {room.spectatorCount} مشاهدون</div>
 						</div>
 						<button type="button" data-online="watch-room" class="px-3 py-2 rounded-lg text-xs font-bold" style="background: #A78BFA; color: #171A26;" onclick={() => openRoom(room)}>مشاهدة</button>

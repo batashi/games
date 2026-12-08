@@ -14,6 +14,7 @@ interface RoomRecord {
 	round: number;
 	spectatorCount: number;
 	spectatorsAllowed: boolean;
+	publicLobby: boolean;
 	publicExhibition: boolean;
 	participants: Set<string>;
 }
@@ -22,12 +23,13 @@ export interface RegisterRoomOptions {
 	roomId: string;
 	hostKey: string;
 	mode: GameMode;
+	publicLobby?: boolean;
 	publicExhibition?: boolean;
 }
 
 /**
- * In-memory catalogue. Private rooms are returned only to devices that have
- * already joined them; there is deliberately no public human-room directory.
+ * In-memory catalogue. Private rooms are limited to known devices. Public
+ * lobby rooms contain fixed game actions only, never chat or free-form input.
  */
 export class OnlineRoomCatalog {
 	private rooms = new Map<string, RoomRecord>();
@@ -43,6 +45,7 @@ export class OnlineRoomCatalog {
 			round: 0,
 			spectatorCount: 0,
 			spectatorsAllowed: true,
+			publicLobby: options.publicLobby === true,
 			publicExhibition: options.publicExhibition === true,
 			participants: new Set(options.publicExhibition ? [] : [options.hostKey])
 		};
@@ -64,6 +67,10 @@ export class OnlineRoomCatalog {
 
 	isParticipant(roomId: string, playerKey: string): boolean {
 		return this.rooms.get(roomId)?.participants.has(playerKey) ?? false;
+	}
+
+	isPublicLobby(roomId: string): boolean {
+		return this.rooms.get(roomId)?.publicLobby ?? false;
 	}
 
 	addParticipant(roomId: string, playerKey: string): void {
@@ -98,7 +105,7 @@ export class OnlineRoomCatalog {
 
 	list(playerKey: string): OnlineRoomSummary[] {
 		return [...this.rooms.values()]
-			.filter((room) => room.publicExhibition || room.participants.has(playerKey))
+			.filter((room) => room.publicExhibition || room.publicLobby || room.participants.has(playerKey))
 			.map((room) => this.summary(room, playerKey));
 	}
 
@@ -119,6 +126,7 @@ export class OnlineRoomCatalog {
 			canJoin: !room.publicExhibition && room.status === 'waiting' && room.openSeats > 0,
 			canWatch: room.spectatorsAllowed && (room.status !== 'waiting' || room.publicExhibition),
 			joined: !room.publicExhibition && room.participants.has(viewerKey),
+			publicLobby: room.publicLobby,
 			publicExhibition: room.publicExhibition
 		};
 	}

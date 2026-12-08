@@ -92,9 +92,24 @@ describe('Gulf Trader online rooms', () => {
 		expect(handle.catalog.list('host-key')[0].joined).toBe(true);
 	}, 15000);
 
-	it('lists only public exhibitions to new devices and allows read-only spectating', async () => {
+	it('lists public lobby rooms and joins them without an invitation code', async () => {
+		const created = await matchMaker.createRoom('gulf-trader', {
+			playerKey: 'public-host', publicLobby: true
+		});
+		const listed = handle.catalog.list('brand-new-device').find((room) => room.roomId === created.roomId);
+		expect(listed?.publicLobby).toBe(true);
+		expect(listed?.canJoin).toBe(true);
+		const guest = await client.joinById<GulfTraderRoomState>(created.roomId, {
+			playerKey: 'public-guest', role: 'player'
+		});
+		rooms.push(guest);
+		await waitForState(guest, (state) => state.lobbySeats[1].kind === 'human');
+		expect(snapshot(guest).lobbySeats[1]).toMatchObject({ kind: 'human', nickname: 'ضيف 1' });
+	}, 15000);
+
+	it('lists public exhibitions to new devices and allows read-only spectating', async () => {
 		const created = await matchMaker.createRoom('gulf-trader', { publicExhibition: true });
-		const listed = handle.catalog.list('new-device');
+		const listed = handle.catalog.list('new-device').filter((room) => room.publicExhibition);
 		expect(listed).toHaveLength(1);
 		expect(listed[0].roomId).toBe(created.roomId);
 		expect(listed[0].canWatch).toBe(true);

@@ -13,8 +13,9 @@ const ROOM_STORAGE = 'gulf-trader-room-invites';
 
 function endpoint(): string {
 	if (import.meta.env.VITE_MULTIPLAYER_URL) return import.meta.env.VITE_MULTIPLAYER_URL;
-	if (import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
-		return 'http://localhost:2567';
+	if (import.meta.env.DEV) return 'http://localhost:2567';
+	if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+		return `http://localhost:${window.location.port === '4173' ? 2568 : 2567}`;
 	}
 	return `${window.location.protocol}//${window.location.host}`;
 }
@@ -64,6 +65,7 @@ async function request<T>(path: string): Promise<T> {
 
 export interface OnlineGulfTraderOptions extends GulfTraderGameOptions {
 	onError?: (message: string) => void;
+	publicLobby?: boolean;
 }
 
 /** Colyseus-backed controller with the same public API as the local wrapper. */
@@ -124,7 +126,8 @@ export class OnlineGulfTraderGame {
 		const client = newOnlineClient();
 		const room = await client.create('gulf-trader', {
 			playerKey: getOnlinePlayerKey(),
-			mode: options.config?.mode ?? 'quick'
+			mode: options.config?.mode ?? 'quick',
+			publicLobby: options.publicLobby === true
 		});
 		const game = new OnlineGulfTraderGame(room, onChange, options);
 		game.seat = 0;
@@ -174,7 +177,7 @@ export class OnlineGulfTraderGame {
 		});
 		const game = new OnlineGulfTraderGame(room, onChange, options);
 		game.role = role;
-		game.inviteCode = rememberedInvites()[summary.roomId] ?? '';
+		await game.refreshInviteCode();
 		return game;
 	}
 

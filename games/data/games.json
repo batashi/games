@@ -356,7 +356,7 @@
       "genreLabelEn": "Board Trading",
       "ageRange": "8-12",
       "sessionLength": "8-15 min",
-      "modes": ["single", "local", "practice"],
+      "modes": ["single", "local", "online", "practice"],
       "countries": ["OM", "SA", "AE", "QA", "BH", "KW"],
       "status": "beta",
       "subject": "games",

@@ -24,8 +24,8 @@ export default defineConfig({
 	],
 	webServer: [
 		{
-			command: 'npm run server',
-			url: 'http://localhost:2567/api/online/health',
+			command: 'PORT=2568 npm run server',
+			url: 'http://localhost:2568/api/online/health',
 			reuseExistingServer: !process.env.CI,
 			timeout: 120 * 1000
 		},

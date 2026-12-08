@@ -11,6 +11,7 @@ export interface OnlineRoomSummary {
 	canJoin: boolean;
 	canWatch: boolean;
 	joined: boolean;
+	publicLobby: boolean;
 	publicExhibition: boolean;
 }
 

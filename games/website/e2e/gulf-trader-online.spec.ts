@@ -63,3 +63,24 @@ test('Gulf Trader host, guest, and spectator share an authoritative room', async
 
 	expect(errors).toEqual([]);
 });
+
+test('Gulf Trader public room is discoverable and joins without an invite code', async ({ browser }) => {
+	test.setTimeout(60000);
+	const host = await browser.newPage();
+	const guest = await browser.newPage();
+	const errors: string[] = [];
+	for (const page of [host, guest]) captureErrors(page, errors);
+
+	await openOnlineLobby(host);
+	await host.locator('[data-online="create-public"]').click();
+	await expect(host.locator('[data-testid="invite-code"]')).toHaveText(/^[A-Z2-9]{6}$/);
+
+	await openOnlineLobby(guest);
+	const publicRoom = guest.locator('[data-room-id]').filter({ hasText: '🌍 عامة' }).first();
+	await expect(publicRoom).toBeVisible();
+	await publicRoom.locator('[data-online="open-room"]').click();
+	await expect(guest.locator('[data-testid="invite-code"]')).toHaveText(/^[A-Z2-9]{6}$/);
+	await expect(host.locator('[data-seat="1"]')).toContainText('ضيف 1');
+	await expect(guest.locator('[data-action="start-match"]')).toBeDisabled();
+	expect(errors).toEqual([]);
+});

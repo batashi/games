@@ -27,6 +27,7 @@ interface JoinOptions {
 
 interface CreateOptions extends JoinOptions {
 	mode?: 'quick' | 'classic';
+	publicLobby?: boolean;
 	publicExhibition?: boolean;
 }
 
@@ -45,6 +46,7 @@ export class GulfTraderRoom extends Room<{
 	private spectators = new Set<string>();
 	private botTimer: ReturnType<typeof setTimeout> | null = null;
 	private exhibitionResetTimer: ReturnType<typeof setTimeout> | null = null;
+	private publicLobby = false;
 	private publicExhibition = false;
 	private spectatorsAllowed = true;
 	private emptyMinutes = 0;
@@ -53,14 +55,17 @@ export class GulfTraderRoom extends Room<{
 		if (!GulfTraderRoom.catalog) throw new Error('OnlineRoomCatalog is not configured.');
 		this.catalog = GulfTraderRoom.catalog;
 		this.maxClients = 12; // four players + eight spectators
+		this.maxMessagesPerSecond = 20;
 		this.autoDispose = false;
 		this.patchRate = 100;
+		this.publicLobby = options.publicLobby === true;
 		this.publicExhibition = options.publicExhibition === true;
 		if (!this.publicExhibition && options.playerKey) this.seatByPlayerKey.set(options.playerKey, 0);
 		this.catalog.register({
 			roomId: this.roomId,
 			hostKey: options.playerKey ?? '',
 			mode: options.mode ?? 'quick',
+			publicLobby: this.publicLobby,
 			publicExhibition: this.publicExhibition
 		});
 		this.setState(new GulfTraderRoomState());
@@ -113,7 +118,7 @@ export class GulfTraderRoom extends Room<{
 			return true;
 		}
 		if (this.seatByPlayerKey.has(playerKey)) return true; // reconnecting player
-		if (!this.catalog.matchesInvite(this.roomId, options.inviteCode ?? '')) {
+		if (!this.publicLobby && !this.catalog.matchesInvite(this.roomId, options.inviteCode ?? '')) {
 			throw new ServerError(401, 'A valid invitation is required.');
 		}
 		if (role === 'spectator') {
